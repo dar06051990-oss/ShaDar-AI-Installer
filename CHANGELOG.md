@@ -1,0 +1,24 @@
+# Changelog
+
+## v0.2.7 — Preview
+
+- Added direct ComfyUI launch from its maintenance tab and a prompt to generate a missing launcher.
+- Retains the installer and environment management improvements from earlier previews.
+
+## v0.2.6
+
+- Allow `venv`, `.venv` and `venv-*` for new local environments.
+- Recreate a selected local environment in place with a backup and attempted rollback on errors, or create a separate environment alongside it.
+- Support empty environments and stock Forge PyTorch selection during environment preparation.
+
+## v0.2.5
+
+- Install stock Forge PyTorch using the project's declared requirements instead of deferring the entire operation to Forge.
+- Separate Stable and Nightly CUDA indexes and resolve compatible package versions before environment creation.
+- Leave initial `config.json` creation to Forge.
+
+## Earlier previews
+
+- Added installation and maintenance for ComfyUI and Forge, system prerequisite checks, installation discovery, shared model folders, launchers, version management and settings transfer/archives.
+
+The initial public release is a preview; earlier versions were development builds.

@@ -1,0 +1,10 @@
+*.log
+*.bak
+*.zip
+*.exe
+__pycache__/
+venv/
+.venv/
+venv-*/
+.shadar-venv-backups/
+.env
