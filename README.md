@@ -6,7 +6,7 @@
 
 ShaDar AI Installer is a portable Windows GUI for installing and maintaining ComfyUI, Forge Neo, Forge Classic and the original Forge. It automates ordinary Git and Python environment operations instead of distributing a custom fork or a proprietary runtime. Your installations remain usable independently of the manager.
 
-**Current version: 0.2.7 Preview.** The current GUI is in Russian. Not every installation, upgrade or recovery combination has been tested on real hardware.
+**Current version: 0.2.10 Preview.** The current GUI is in Russian. Not every installation, upgrade or recovery combination has been tested on real hardware.
 
 ## Features
 
@@ -15,13 +15,14 @@ ShaDar AI Installer is a portable Windows GUI for installing and maintaining Com
 - **Manage Python environments:** create `venv`, `.venv` or `venv-*`; prepare packages or create an empty environment; switch the active environment; recreate a local environment under its original name with a backup and attempted recovery on failure.
 - **Versions and settings:** select tags or commits, save rollback points, export package lists, archive, merge or restore supported settings, and transfer selected settings between compatible installations. These are not full installation or model backups.
 - **Models:** share model directories using filesystem links or import existing links. Models are not bundled.
-- **Launch:** configure ports, extra arguments and browser behavior; generate separate `Start-ShaDar.bat` launchers and start existing ComfyUI or Forge installations.
+- **Forge experimental:** supports the `torch` branch; use upstream-compatible PyTorch/CUDA wheels and drivers.
+- **Launch:** configure ports, extra arguments and browser behavior; configure `--uv` and localhost proxy bypass for Forge; generate separate `Start-ShaDar.bat` launchers and start existing ComfyUI or Forge installations.
 - **System:** check Git, uv, VC++ Runtime, compiler tools and CUDA Toolkit; offer installation of missing basics through WinGet, with optional system components installed separately.
 - **Optional ComfyUI add-ons:** ComfyUI-Manager (Git-based custom node) and Crystools.
 
 ## Getting started
 
-1. Download `ShaDar_AI_Installer_v0.2.7.bat` from Releases (or directly from this repository).
+1. Download `ShaDar_AI_Installer_v0.2.10.bat` from Releases (or directly from this repository).
 2. Save it to a local folder and double-click it. The BAT contains the PowerShell/WinForms GUI; no separate EXE wrapper is needed.
 3. Select ComfyUI or Forge. For a new installation, choose a new empty directory. For an existing installation, select or scan for its folder.
 4. Review the selected versions and the confirmation dialog. Close the target application before maintenance.
@@ -37,7 +38,7 @@ ShaDar AI Installer is a portable Windows GUI for installing and maintaining Com
 
 The installer uses standard Git working trees and ordinary Python environments. It writes its own launchers and maintenance records, and makes changes only for the selected operations. It does not replace Forge or ComfyUI with a custom distribution. You can continue to use Git, uv, and the project's normal launch procedures independently. Optional packages, settings changes, environment recreation and filesystem links can change the selected installation; review prompts and keep backups.
 
-Upstream projects: [ComfyUI](https://github.com/Comfy-Org/ComfyUI), [Forge Neo / Classic](https://github.com/Haoming02/sd-webui-forge-classic) (neo/classic branches), [original Forge](https://github.com/lllyasviel/stable-diffusion-webui-forge).
+Upstream projects: [ComfyUI](https://github.com/Comfy-Org/ComfyUI), [Forge Neo / Classic](https://github.com/Haoming02/sd-webui-forge-classic) (neo/classic/experimental torch branches), [original Forge](https://github.com/lllyasviel/stable-diffusion-webui-forge).
 
 ## Safety and troubleshooting
 
@@ -49,6 +50,6 @@ Upstream projects: [ComfyUI](https://github.com/Comfy-Org/ComfyUI), [Forge Neo /
 
 ## Development and license
 
-The BAT is the complete source. Run `ShaDar_AI_Installer_v0.2.7.bat --check` from a Windows command prompt for a PowerShell syntax check (not a functional installation test).
+The BAT is the complete source. Run `ShaDar_AI_Installer_v0.2.10.bat --check` from a Windows command prompt for a PowerShell syntax check (not a functional installation test).
 
 Released under the MIT license. Third-party projects, models and dependencies retain their own licenses. This is an independent community project, not an official installer for any upstream project.

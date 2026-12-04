@@ -34,7 +34,7 @@ $fg = [Drawing.Color]::FromArgb(235,238,244)
 $muted = [Drawing.Color]::FromArgb(174,184,199)
 $accent = [Drawing.Color]::FromArgb(52,88,157)
 $form = New-Object Windows.Forms.Form
-$form.Text = 'ShaDar AI Installer 0.2.7 (Preview)'
+$form.Text = 'ShaDar AI Installer 0.2.10 (Preview)'
 $form.StartPosition = 'CenterScreen'
 $form.ClientSize = New-Object Drawing.Size(1040,822)
 $form.MinimumSize = New-Object Drawing.Size(1056,861)
@@ -175,7 +175,7 @@ $forgeRun=Add-Button 'Запустить Forge' 770 181 250
 Add-Section 'НОВАЯ УСТАНОВКА — новая пустая папка' 232
 [void](Add-Label 'Вариант Forge' 20 262 220)
 $forgeType=Add-Combo 20 287 320
-[void]$forgeType.Items.AddRange(@('Forge Neo','Forge Classic','Forge original (lllyasviel)'));$forgeType.SelectedIndex=0
+[void]$forgeType.Items.AddRange(@('Forge Neo','Forge Classic','Forge original (lllyasviel)','Forge Neo (torch / experimental)'));$forgeType.SelectedIndex=0
 [void](Add-Label 'Python' 360 262 150)
 $forgePy=Add-Combo 360 287 150 $true
 [void]$forgePy.Items.AddRange(@('3.13.12','3.13','3.12','3.11','3.10'));$forgePy.Text='3.13.12'
@@ -197,7 +197,8 @@ Add-Section 'BAT ЗАПУСКА' 402
 $forgePort=New-Object Windows.Forms.NumericUpDown;$forgePort.Location=New-Object Drawing.Point(102,431);$forgePort.Size=New-Object Drawing.Size(124,29);$forgePort.Minimum=1;$forgePort.Maximum=65535;$forgePort.Value=7860;$form.Controls.Add($forgePort)
 # Internal compatibility value, not a visible control.
 $forgeBrowser=New-Object Windows.Forms.CheckBox;$forgeBrowser.Checked=$false
-[void](Add-Label 'Браузер: в настройках Forge' 245 435 510)
+$forgeNoProxy=Add-Check 'Обход прокси для localhost (NO_PROXY)' 245 432 515 $true
+$script:forgeProxyRoot=''
 $forgeLauncher=Add-Button 'Создать BAT запуска' 770 428 250
 [void](Add-Label 'Доп. флаги' 20 474 110)
 $forgeFlags=New-Object Windows.Forms.TextBox;$forgeFlags.Location=New-Object Drawing.Point(135,471);$forgeFlags.Size=New-Object Drawing.Size(625,29);$forgeFlags.BackColor=$panelColor;$forgeFlags.ForeColor=$fg;$form.Controls.Add($forgeFlags)
@@ -275,7 +276,7 @@ $log.Anchor='Top,Bottom,Left,Right';$log.ReadOnly=$true;$log.WordWrap=$false
 $log.BackColor=[Drawing.Color]::FromArgb(15,18,24);$log.ForeColor=$fg;$log.BorderStyle='FixedSingle';$log.Font=New-Object Drawing.Font('Consolas',10)
 $form.Controls.Add($log)
 $inputs=@($addManager,$addCrystools,$addonInstall,$rootBox,$pythonBox,$choose,$scan,$refresh,$pyVersion,$torchChoice,$cudaChoice,$torchChannel,$torchVersion,$versionsRefresh,$portBox,$autoBrowser,$launchCpu,$launchArgs,$withDeps,$builds,$install,$launch,$update,$nodeInstall,$nodesUpdate,$deps,$diagnose,$comfyRun,$logOpen,$quit)
-$inputs+=@($navComfy,$navForge,$navSystem,$sysCheck,$sysBasic,$sysCompiler,$sysCudaVersion,$sysCuda,$sysLinks,$sysDriver,$forgePath,$forgeChoose,$forgeUpdate,$forgeDeps,$forgeInspect,$forgeRun,$forgeType,$forgePy,$forgeInstall,$forgePort,$forgeBrowser,$forgeLauncher,$forgeFlags,$forgeExtInstall,$forgeExtUpdate,$forgeExtDeps)
+$inputs+=@($navComfy,$navForge,$navSystem,$sysCheck,$sysBasic,$sysCompiler,$sysCudaVersion,$sysCuda,$sysLinks,$sysDriver,$forgePath,$forgeChoose,$forgeUpdate,$forgeDeps,$forgeInspect,$forgeRun,$forgeType,$forgePy,$forgeInstall,$forgePort,$forgeBrowser,$forgeNoProxy,$forgeLauncher,$forgeFlags,$forgeExtInstall,$forgeExtUpdate,$forgeExtDeps)
 $inputs+=@($comfyArgEdit,$forgeArgEdit,$navMaint,$libManage,$maintBuild,$maintRefresh,$maintVersion,$maintRollback,$maintPoint,$maintEnv,$maintCreate,$maintRecreate,$maintActivate,$maintRemove,$maintCheck,$maintExport,$maintCmd,$maintEnvFolder,$maintBackup,$maintRestore,$maintTransfer,$maintClean,$maintUndoBat,$maintOpenData)
 $inputs+=@($navLibrary,$libScan,$libAdd,$libForget,$libFolder,$libList,$libService,$libLaunch,$libLink,$libImport,$forgeScan,$forgeResume,$forgeTorch,$forgeCuda,$forgeTorchVersion,$forgeCudaRefresh,$sysLse)
 $script:libraryPath=Join-Path $env:LOCALAPPDATA 'ShaDar\AI Installer\installations.json'
@@ -582,6 +583,7 @@ try{
 if((Test-Path -LiteralPath $conf -PathType Leaf) -and (Test-Path -LiteralPath $head -PathType Leaf)){
 $c=[IO.File]::ReadAllText($conf);$h=[IO.File]::ReadAllText($head).Trim()
 if($c -match '(?i)Haoming02/sd-webui-forge-classic(?:\.git)?(?:\s|$)'){
+if($h -eq 'ref: refs/heads/torch' -or $h -match '^ref: refs/heads/shadar-torch-[0-9a-f]{10}-[0-9a-f]{6}$'){return 'Forge Neo (torch)'}
 if($h -eq 'ref: refs/heads/neo' -or $h -match '^ref: refs/heads/shadar-neo-[0-9a-f]{10}-[0-9a-f]{6}$'){return 'Forge Neo'};if($h -eq 'ref: refs/heads/classic' -or $h -match '^ref: refs/heads/shadar-classic-[0-9a-f]{10}-[0-9a-f]{6}$'){return 'Forge Classic'}
 }
 if($c -match '(?i)lllyasviel/stable-diffusion-webui-forge(?:\.git)?(?:\s|$)'){return 'Forge original'}
@@ -655,7 +657,12 @@ function Select-Install($e){
 if($e.Kind -eq 'ComfyUI'){$rootBox.Text=$e.Path;Refresh-Env;Set-Page 'comfy'}else{$forgePath.Text=$e.Path;Set-ForgeDetected $e.Path;Set-Page 'forge'}
 }
 function Set-ForgeDetected([string]$r){
-switch(Get-ForgeKind $r){'Forge Neo'{$forgeType.SelectedIndex=0};'Forge Classic'{$forgeType.SelectedIndex=1};'Forge original'{$forgeType.SelectedIndex=2};default{Log 'Ветка Forge не определена. Для новой установки выберите вариант отдельно.'}}
+if($script:forgeProxyRoot -ine $r){
+ $script:forgeProxyRoot=$r
+ $bat=Join-Path $r 'Start-ShaDar-Forge.bat'
+ try{$forgeNoProxy.Checked=Test-LauncherLocalProxy $bat}catch{Log ('NO_PROXY: '+$_.Exception.Message);$forgeNoProxy.Checked=$true}
+}
+switch(Get-ForgeKind $r){'Forge Neo'{$forgeType.SelectedIndex=0};'Forge Classic'{$forgeType.SelectedIndex=1};'Forge original'{$forgeType.SelectedIndex=2};'Forge Neo (torch)'{$forgeType.SelectedIndex=3};default{Log 'Ветка Forge не определена. Для новой установки выберите вариант отдельно.'}}
 }
 # Normalize JSON arrays returned by Windows PowerShell 5.1, including nested legacy lists.
 function Import-LibraryRecord($record){
@@ -663,7 +670,7 @@ if($null -eq $record){return}
 if($record -is [array]){foreach($child in $record){Import-LibraryRecord $child};return}
 if($record.Path -isnot [string] -or $record.Kind -isnot [string] -or [string]::IsNullOrWhiteSpace($record.Path) -or [string]::IsNullOrWhiteSpace($record.Kind)){Log 'Пропущена некорректная запись списка сборок.';return}
 $path=[string]$record.Path;$kind=[string]$record.Kind
-if($kind -notin @('ComfyUI','Forge Neo','Forge Classic','Forge original','Forge (не определён)')){Log ('Неизвестный тип сборки: '+$kind);return}
+if($kind -notin @('ComfyUI','Forge Neo','Forge Classic','Forge original','Forge Neo (torch)','Forge (не определён)')){Log ('Неизвестный тип сборки: '+$kind);return}
 try{$path=[IO.Path]::GetFullPath($path)}catch{Log ('Некорректный путь сборки: '+$path);return}
 $script:registry[$path]=[pscustomobject]@{Path=$path;Kind=$kind}
 try{Add-Detected $path}catch{Log ('Не удалось проверить сохранённую сборку '+$path+': '+$_.Exception.Message)}
@@ -1126,13 +1133,13 @@ $map=@{
 '--use-pytorch-cross-attention'='Attention PyTorch';'--use-sage-attention'='SageAttention';'--use-flash-attention'='FlashAttention';'--use-ck-attention'='Comfy Kitchen Attention';'--use-split-cross-attention'='Разделённый Attention';'--use-quad-cross-attention'='Quad Attention';'--disable-xformers'='Отключить xFormers';'--xformers'='Включить xFormers (если поддерживается)';
 '--enable-triton-backend'='Разрешить backend Triton';'--fast-fp8'='Ускоренные вычисления FP8';'--fast-fp16'='Ускоренные вычисления FP16';'--fast'='Включить экспериментальные оптимизации';'--force-fp16'='Принудительно FP16';'--force-fp32'='Принудительно FP32';'--fp16-vae'='VAE в FP16';'--bf16-vae'='VAE в BF16';'--fp32-vae'='VAE в FP32';
 '--lowvram'='Режим экономии видеопамяти';'--novram'='Минимизация использования VRAM';'--normalvram'='Обычный режим VRAM';'--highvram'='Удерживать больше весов в VRAM';'--gpu-only'='Размещать модели на GPU';'--reserve-vram'='Зарезервировать видеопамять (ГБ)';'--disable-dynamic-vram'='Отключить динамическое управление VRAM';'--enable-dynamic-vram'='Включить динамическое управление VRAM';'--disable-smart-memory'='Отключить умное управление памятью';'--cpu-vae'='Выполнять VAE на CPU';'--cuda-device'='Выбрать устройство CUDA по номеру';'--cache-none'='Не кэшировать результаты нод';'--cache-lru'='Размер кэша LRU';'--cache-classic'='Классическое кэширование';
-'--api'='Включить API Forge';'--disable-all-custom-nodes'='Не загружать кастомные ноды';'--disable-all-extensions'='Не загружать расширения';'--disable-extra-extensions'='Не загружать дополнительные расширения';'--verbose'='Уровень подробности журнала';'--uv-local-cache'='Хранить кэш uv локально';'--uv-symlink'='Режим ссылок uv';'--sage'='Установка SageAttention через штатный launcher';'--flash'='Установка FlashAttention через штатный launcher';'--skip-install'='Пропустить установку зависимостей при запуске';'--skip-torch-cuda-test'='Пропустить проверку CUDA (не исправляет проблему)';'--enable-manager'='Встроенный Manager (не нужен для классического Manager)';'--preview-method'='Метод предварительного просмотра'
+'--api'='Включить API Forge';'--disable-all-custom-nodes'='Не загружать кастомные ноды';'--disable-all-extensions'='Не загружать расширения';'--disable-extra-extensions'='Не загружать дополнительные расширения';'--verbose'='Уровень подробности журнала';'--uv'='Использовать uv вместо pip для установки зависимостей Forge';'--uv-local-cache'='Хранить кэш uv локально';'--uv-symlink'='Режим ссылок uv';'--sage'='Установка SageAttention через штатный launcher';'--flash'='Установка FlashAttention через штатный launcher';'--skip-install'='Пропустить установку зависимостей при запуске';'--skip-torch-cuda-test'='Пропустить проверку CUDA (не исправляет проблему)';'--enable-manager'='Встроенный Manager (не нужен для классического Manager)';'--preview-method'='Метод предварительного просмотра'
 }
 if($map.ContainsKey($flag)){return $map[$flag]};return ''
 }
 function Get-ArgumentManaged([bool]$isComfy){
 if($isComfy){return @('--port','--listen','--auto-launch','--disable-auto-launch','--cpu')}
-return @('--port','--autolaunch','--uv','--listen','--share','--server-name')
+return @('--port','--autolaunch','--listen','--share','--server-name')
 }
 function Split-ArgumentText([string]$text){
 $text=$text.Trim()
@@ -1152,9 +1159,17 @@ if($current){$current}
 function Join-ArgumentText($entries){
 return ((@($entries | Where-Object {$_} | ForEach-Object {if($_.Inline -and $_.Values.Count -eq 1){$_.Flag+'='+$_.Values[0]}else{(@($_.Flag)+@($_.Values)) -join ' '}})) -join ' ')
 }
+# Read the manager's local bypass and the conventional explicit BAT settings.
+function Test-LauncherLocalProxy([string]$file){
+ if(-not [IO.File]::Exists($file)){return $true}
+ foreach($line in [IO.File]::ReadAllLines($file)){
+  if($line -match '(?i)^\s*(?:@)?(?:if defined NO_PROXY \(set|set)\s+"?NO_PROXY=' -and $line -match '(?i)(?:=|,)\s*(?:localhost|127\.0\.0\.1|::1)(?=,|"|\s|$)'){return $true}
+ }
+ return $false
+}
 function Read-LauncherArguments([string]$file,[bool]$isComfy,[bool]$useUv){
-$result=@{Port=7860;Browser=$false;Cpu=$false;Extra=''};if($isComfy){$result.Port=8188}
-if(-not (Test-Path -LiteralPath $file -PathType Leaf)){return $result}
+$result=@{Port=7860;Browser=$false;Cpu=$false;Extra='';UvExplicit=(-not $isComfy);NoProxy=(Test-LauncherLocalProxy $file)};if($isComfy){$result.Port=8188}
+if(-not (Test-Path -LiteralPath $file -PathType Leaf)){if(-not $isComfy -and $useUv){$result.Extra='--uv'};return $result}
 $raw=$null
 foreach($line in [IO.File]::ReadAllLines($file)){
 if($line -match '(?i)^\s*(?:@)?set\s+"COMMANDLINE_ARGS=(.*)"\s*$'){$raw=$Matches[1]}
@@ -1175,7 +1190,7 @@ if($flag -eq '--disable-auto-launch'){$result.Browser=$false;continue}
 if($flag -eq '--cpu'){$result.Cpu=$true;continue}
 }else{
 if($flag -eq '--autolaunch'){$result.Browser=$true;continue}
-if($flag -eq '--uv'){if(-not $useUv){throw 'В импортируемом BAT есть --uv, не предусмотренный выбранной веткой.'};continue}
+if($flag -in @('--uv','--uv-symlink','--uv-local-cache') -and -not $useUv){throw ('В импортируемом BAT есть '+$flag+', не предусмотренный выбранной веткой.')}
 if($flag -in @('--listen','--share','--server-name')){throw 'Импорт сетевых / публичных настроек не поддерживается.'}
 }
 $extra+= $a
@@ -1200,16 +1215,19 @@ if(@($row.choices | Where-Object {$_}).Count){foreach($v in @($a.Values)){if($ro
 return @($unknown | Sort-Object -Unique)
 }
 function Show-ArgumentEditor([string]$r,[string]$py,[bool]$isComfy){
-$kind=if($isComfy){'ComfyUI'}else{(Existing-ForgeProfile $r).Name};$useUv=if($isComfy){$false}else{(Existing-ForgeProfile $r).Uv}
+$kind=if($isComfy){'ComfyUI'}else{Get-ForgeKind $r}
 $name=if($isComfy){'Start-ShaDar.bat'}else{'Start-ShaDar-Forge.bat'};$file=Join-Path $r $name
 $cat=Get-ArgumentCatalog $r $py $isComfy
+$useUv=(-not $isComfy -and @($cat.rows | Where-Object {$_.flag -in @('--uv','--uv-symlink','--uv-local-cache')}).Count -gt 0)
 $init=Read-LauncherArguments $file $isComfy $useUv
+if(-not $isComfy -and -not (Test-Path -LiteralPath $file -PathType Leaf) -and -not @($cat.rows | Where-Object {$_.flag -eq '--uv'}).Count){$init.Extra=''}
 $d=New-Object Windows.Forms.Form;$d.Text="Аргументы запуска — $kind";$d.StartPosition='CenterParent';$d.ClientSize=New-Object Drawing.Size(1000,690);$d.FormBorderStyle='FixedDialog';$d.MaximizeBox=$false;$d.MinimizeBox=$false;$d.BackColor=$bg;$d.ForeColor=$fg;$d.Font=$form.Font;$d.AutoScaleMode='Dpi'
-$hint=New-Object Windows.Forms.Label;$hint.SetBounds(12,9,976,42);$hint.Text="$r`nНайдено аргументов: $(@($cat.rows).Count). Источник: файлы этой сборки. $(if(-not $isComfy -and $useUv){'--uv включён автоматически.'})";$d.Controls.Add($hint)
+$hint=New-Object Windows.Forms.Label;$hint.SetBounds(12,9,976,42);$hint.Text="$r`nНайдено аргументов: $(@($cat.rows).Count). Источник: файлы этой сборки. $(if(-not $isComfy -and $useUv){'--uv можно включить или отключить. Дополнительные флаги uv также активируют uv.'})";$d.Controls.Add($hint)
 $pl=New-Object Windows.Forms.Label;$pl.Text='Порт';$pl.SetBounds(12,56,65,28);$d.Controls.Add($pl)
 $pn=New-Object Windows.Forms.NumericUpDown;$pn.SetBounds(72,52,110,30);$pn.Minimum=1;$pn.Maximum=65535;$pn.Value=$init.Port;$pn.BackColor=$panelColor;$pn.ForeColor=$fg;$d.Controls.Add($pn)
 $browser=New-Object Windows.Forms.CheckBox;$browser.Text='Открывать браузер';$browser.SetBounds(200,53,230,30);$browser.Checked=$init.Browser;$browser.Visible=$isComfy;$d.Controls.Add($browser)
 $cpu=New-Object Windows.Forms.CheckBox;$cpu.Text='Запуск на CPU';$cpu.SetBounds(440,53,155,30);$cpu.Visible=$isComfy;$cpu.Checked=$init.Cpu;$d.Controls.Add($cpu)
+$noProxy=New-Object Windows.Forms.CheckBox;$noProxy.Text='Обход прокси для localhost (NO_PROXY)';$noProxy.SetBounds(200,53,520,30);$noProxy.Visible=(-not $isComfy);$noProxy.Checked=if($isComfy){$init.NoProxy}else{$forgeNoProxy.Checked};$d.Controls.Add($noProxy)
 $imp=New-Object Windows.Forms.Button;$imp.Text='Прочитать другой BAT';$imp.SetBounds(730,50,258,34);$d.Controls.Add($imp)
 $sl=New-Object Windows.Forms.Label;$sl.Text='Поиск:';$sl.SetBounds(12,97,82,26);$d.Controls.Add($sl)
 $search=New-Object Windows.Forms.TextBox;$search.SetBounds(95,94,467,30);$search.BackColor=$panelColor;$search.ForeColor=$fg;$d.Controls.Add($search)
@@ -1233,9 +1251,9 @@ $state=@{Refreshing=$false;Saved=$false;Command='';Error=''}
 $managed=@(Get-ArgumentManaged $isComfy)
 $rows=@(foreach($row in @($cat.rows)){if($managed -contains $row.flag -or $row.flag -in @('--help','--exit','--version','--dump-sysinfo')){continue};$description=Get-ArgumentDescription $row.flag;if(-not $description){$description=$row.help};if(-not $description){$description='Описание не задано в исходниках'};[pscustomobject]@{Row=$row;Description=$description;Category=(Get-ArgumentCategory $row.flag)}})
 $buildPreview={
-$baseArgs=if($isComfy){'--listen 127.0.0.1 --port '+[int]$pn.Value+$(if($browser.Checked){' --auto-launch'}else{' --disable-auto-launch'})+$(if($cpu.Checked){' --cpu'}else{''})}else{'--port '+[int]$pn.Value+$(if($useUv){' --uv'}else{''})}
+$baseArgs=if($isComfy){'--listen 127.0.0.1 --port '+[int]$pn.Value+$(if($browser.Checked){' --auto-launch'}else{' --disable-auto-launch'})+$(if($cpu.Checked){' --cpu'}else{''})}else{'--port '+[int]$pn.Value}
 $state.Command=($baseArgs+' '+$extra.Text.Trim()).Trim()
-$preview.Text='Итог: '+$state.Command
+$preview.Text='Итог: '+$state.Command+$(if(-not $isComfy -and $noProxy.Checked){"`r`nNO_PROXY: localhost, 127.0.0.1, ::1"})
 }
 $render={
 if($state.Refreshing){return};$state.Refreshing=$true
@@ -1280,13 +1298,13 @@ $extra.Text=$candidate
 }
 $list.Add_SelectedIndexChanged($selectRow)
 $search.Add_TextChanged($render);$filter.Add_SelectedIndexChanged($render);$extra.Add_TextChanged($render)
-$pn.Add_ValueChanged($buildPreview);$browser.Add_CheckedChanged($buildPreview);$cpu.Add_CheckedChanged($buildPreview)
+$pn.Add_ValueChanged($buildPreview);$browser.Add_CheckedChanged($buildPreview);$cpu.Add_CheckedChanged($buildPreview);$noProxy.Add_CheckedChanged($buildPreview)
 $add.Add_Click({& $change $true});$remove.Add_Click({& $change $false});$list.Add_DoubleClick({if($list.SelectedItems.Count -eq 1){$entry=$list.SelectedItems[0];& $change ($entry.Text -ne 'Да')}})
-$reset.Add_Click({$pn.Value=if($isComfy){8188}else{7860};$browser.Checked=$false;$cpu.Checked=$false;$extra.Text='';& $render})
+$reset.Add_Click({$pn.Value=if($isComfy){8188}else{7860};$browser.Checked=$false;$cpu.Checked=$false;$noProxy.Checked=$true;$extra.Text=if(-not $isComfy -and $useUv -and @($cat.rows | Where-Object {$_.flag -eq '--uv'}).Count){'--uv'}else{''};& $render})
 $copy.Add_Click({try{& $buildPreview;[Windows.Forms.Clipboard]::SetText($state.Command)}catch{[void][Windows.Forms.MessageBox]::Show($d,$_.Exception.Message)}})
 $imp.Add_Click({
 $picker=New-Object Windows.Forms.OpenFileDialog;$picker.Filter='BAT / CMD (*.bat;*.cmd)|*.bat;*.cmd';$picker.InitialDirectory=$r
-try{if($picker.ShowDialog($d) -eq 'OK'){$loaded=Read-LauncherArguments $picker.FileName $isComfy $useUv;$pn.Value=$loaded.Port;$browser.Checked=$loaded.Browser;$cpu.Checked=$loaded.Cpu;$extra.Text=$loaded.Extra;& $render}}catch{[void][Windows.Forms.MessageBox]::Show($d,$_.Exception.Message,'Импорт BAT','OK','Warning')}finally{$picker.Dispose()}
+try{if($picker.ShowDialog($d) -eq 'OK'){$loaded=Read-LauncherArguments $picker.FileName $isComfy $useUv;$pn.Value=$loaded.Port;$browser.Checked=$loaded.Browser;$cpu.Checked=$loaded.Cpu;$noProxy.Checked=$loaded.NoProxy;$extra.Text=$loaded.Extra;& $render}}catch{[void][Windows.Forms.MessageBox]::Show($d,$_.Exception.Message,'Импорт BAT','OK','Warning')}finally{$picker.Dispose()}
 })
 $save.Add_Click({
 try{
@@ -1295,7 +1313,7 @@ if($unknown.Count -and [Windows.Forms.MessageBox]::Show($d,('Не найдены
 if((Test-Path -LiteralPath $file) -and [Windows.Forms.MessageBox]::Show($d,"Обновить $file ?`nРезервная копия не создаётся. Другие BAT не изменятся.",'Сохранение BAT','YesNo','Question',[Windows.Forms.MessageBoxDefaultButton]::Button2) -ne 'Yes'){return}
 $saved=$false
 if($isComfy){$oldPort=$portBox.Value;$oldBrowser=$autoBrowser.Checked;$oldCpu=$launchCpu.Checked;$oldExtra=$launchArgs.Text;try{$portBox.Value=$pn.Value;$autoBrowser.Checked=$browser.Checked;$launchCpu.Checked=$cpu.Checked;$launchArgs.Text=$extra.Text.Trim();$saved=Make-Launcher $r $py $cpu.Checked -Confirmed}finally{if(-not $saved){$portBox.Value=$oldPort;$autoBrowser.Checked=$oldBrowser;$launchCpu.Checked=$oldCpu;$launchArgs.Text=$oldExtra}}}
-else{$oldPort=$forgePort.Value;$oldBrowser=$forgeBrowser.Checked;$oldExtra=$forgeFlags.Text;try{$forgePort.Value=$pn.Value;$forgeBrowser.Checked=$browser.Checked;$forgeFlags.Text=$extra.Text.Trim();$saved=Make-ForgeLauncher $r $useUv -Confirmed}finally{if(-not $saved){$forgePort.Value=$oldPort;$forgeBrowser.Checked=$oldBrowser;$forgeFlags.Text=$oldExtra}}}
+else{$oldPort=$forgePort.Value;$oldBrowser=$forgeBrowser.Checked;$oldExtra=$forgeFlags.Text;$oldProxy=$forgeNoProxy.Checked;try{$forgePort.Value=$pn.Value;$forgeBrowser.Checked=$browser.Checked;$forgeFlags.Text=$extra.Text.Trim();$forgeNoProxy.Checked=$noProxy.Checked;$saved=Make-ForgeLauncher $r $useUv -Confirmed -ExactArguments}finally{if(-not $saved){$forgePort.Value=$oldPort;$forgeBrowser.Checked=$oldBrowser;$forgeFlags.Text=$oldExtra;$forgeNoProxy.Checked=$oldProxy}}}
 if($saved){$state.Saved=$true;$d.DialogResult='OK';$d.Close()}
 }catch{$script:bad++;Log ('Ошибка сохранения BAT: '+$_.Exception.Message);[void][Windows.Forms.MessageBox]::Show($d,$_.Exception.Message,'Сохранение','OK','Warning')}
 })
@@ -1766,6 +1784,7 @@ switch($forgeType.SelectedIndex){
 0 {return @{Repo='https://github.com/Haoming02/sd-webui-forge-classic.git';Branch='neo';Uv=$true;Name='Forge Neo'}}
 1 {return @{Repo='https://github.com/Haoming02/sd-webui-forge-classic.git';Branch='classic';Uv=$true;Name='Forge Classic'}}
 2 {return @{Repo='https://github.com/lllyasviel/stable-diffusion-webui-forge.git';Branch='main';Uv=$false;Name='Forge original'}}
+3 {return @{Repo='https://github.com/Haoming02/sd-webui-forge-classic.git';Branch='torch';Uv=$true;Name='Forge Neo (torch)'}}
 default {throw 'Выберите вариант Forge.'}
 }
 }
@@ -1773,6 +1792,7 @@ function Existing-ForgeProfile([string]$r){
 switch(Get-ForgeKind $r){
 'Forge Neo'{return @{Uv=$true;Name='Forge Neo'}}
 'Forge Classic'{return @{Uv=$true;Name='Forge Classic'}}
+'Forge Neo (torch)'{return @{Uv=$true;Name='Forge Neo (torch)'}}
 'Forge original'{return @{Uv=$false;Name='Forge original'}}
 default {throw 'Не удалось надёжно определить ветку Forge из Git. Автоматическая подготовка и создание BAT для неизвестной сборки отключены.'}
 }
@@ -1851,22 +1871,45 @@ Complete-Forge $r $cfg.Uv;$script:ok++
 if(Ask 'Запустить Forge в отдельной консоли? Дождитесь сообщения о готовности WebUI.'){Open-ForgeLauncher $r}
 }
 
-function Make-ForgeLauncher([string]$r,[bool]$useUv,[switch]$Confirmed) {
+function Make-ForgeLauncher([string]$r,[bool]$useUv,[switch]$Confirmed,[switch]$ExactArguments) {
 $file=Join-Path $r 'Start-ShaDar-Forge.bat'
 if((Test-Path -LiteralPath $file) -and -not $Confirmed -and -not (Ask "Заменить $file?")){return $false}
 $chosen=Get-ActiveEnvironment $r $false;if(-not $chosen){throw 'Не найдено окружение Forge.'}
 $extra=$forgeFlags.Text.Trim()
-if($extra -and ($extra -notmatch '^[A-Za-z0-9_.,:/=+ -]+$' -or $extra -notmatch '^--[A-Za-z]' -or $extra -match '(?i)(^|\s)--(?:port|autolaunch|uv|listen|share|server-name)(?=\s|=|$)')){throw 'Используйте простые флаги без кавычек, --port, --listen, --share, --uv и --autolaunch.'}
-$flag=if($useUv){' --uv'}else{''};if($extra){$flag+=' '+$extra}
+if($extra -and ($extra -notmatch '^[A-Za-z0-9_.,:/=+ -]+$' -or $extra -notmatch '^--[A-Za-z]' -or $extra -match '(?i)(^|\s)--(?:port|autolaunch|listen|share|server-name)(?=\s|=|$)')){throw 'Используйте простые флаги без кавычек, --port, --listen, --share и --autolaunch.'}
+$uvFlags=@('--uv','--uv-symlink','--uv-local-cache')
+$entries=@(Split-ArgumentText $extra)
+$uvEntries=@($entries | Where-Object {$uvFlags -contains $_.Flag})
+$catalog=Get-ArgumentCatalog $r $chosen.Python $false
+$supportedUv=@($catalog.rows | Where-Object {$uvFlags -contains $_.flag} | ForEach-Object {$_.flag})
+$canDefaultUv=($supportedUv -contains '--uv')
+foreach($entry in $uvEntries){if($supportedUv -notcontains $entry.Flag){throw ('Аргумент не найден в исходниках этой сборки Forge: '+$entry.Flag)}}
+foreach($entry in $uvEntries){if($entry.Values.Count -or $entry.Inline -or @($uvEntries | Where-Object {$_.Flag -eq $entry.Flag}).Count -gt 1){throw ('Недопустимый или повторный аргумент: '+$entry.Flag)}}
+# New launchers default to --uv. The argument editor and new archives save the exact choice.
+if($canDefaultUv -and -not $ExactArguments -and -not @($uvEntries | Where-Object {$_.Flag -eq '--uv'}).Count){
+    $defaultUv=$true
+    if(Test-Path -LiteralPath $file -PathType Leaf){try{$oldArgs=Read-LauncherArguments $file $false ($supportedUv.Count -gt 0);$defaultUv=(@(Split-ArgumentText $oldArgs.Extra | Where-Object {$_.Flag -eq '--uv'}).Count -gt 0)}catch{Log 'Не удалось прочитать прежний режим uv; используется штатное значение.'}}
+    if($defaultUv){$extra=('--uv '+$extra).Trim()}
+}
+$uvActive=(@(Split-ArgumentText $extra | Where-Object {$uvFlags -contains $_.Flag}).Count -gt 0)
+if($uvActive){
+    Refresh-ProcessPath
+    if(-not (Try-Exe 'uv')){if(-not (Ask 'Для выбранных аргументов нужен uv. Установить его через WinGet?')){Log 'Создание BAT отменено: uv не установлен.';return $false};Install-SystemPackage 'astral-sh.uv';[void](Find-Exe 'uv')}
+}
+$flag=if($extra){' '+$extra}else{''}
 $lines=@('@echo off','setlocal DisableDelayedExpansion','cd /d "%~dp0" || exit /b 1','set "PATH=%USERPROFILE%\.local\bin;%LOCALAPPDATA%\Microsoft\WinGet\Links;%ProgramFiles%\Git\cmd;%LOCALAPPDATA%\Programs\Git\cmd;%PATH%"','set "VIRTUAL_ENV="','set "PYTHONHOME="','set "PYTHONPATH="',('"%~dp0'+$chosen.Relative+'" launch.py --port '+[int]$forgePort.Value+$flag),'set "RC=%ERRORLEVEL%"','if not "%RC%"=="0" pause','exit /b %RC%')
-if($useUv){
+if($uvActive){
 $lines=@($lines[0..3])+@(('set "VIRTUAL_ENV=%~dp0'+$chosen.RelativeDir+'"'),'set "PATH=%VIRTUAL_ENV%\Scripts;%PATH%"')+@($lines[5..($lines.Count-1)])
 }
-if(-not $useUv){
+if((Get-ForgeKind $r) -eq 'Forge original' -and -not $uvActive){
 $idx=7;$lines=@($lines[0..($idx-1)])+@('if exist "%~dp0ShaDar-build-constraints.txt" set "PIP_BUILD_CONSTRAINT=%~dp0ShaDar-build-constraints.txt"','if exist "%~dp0ShaDar-runtime-constraints.txt" set "PIP_CONSTRAINT=%~dp0ShaDar-runtime-constraints.txt"')+@($lines[$idx..($lines.Count-1)])
 }
-$lines=@($lines[0..1])+@('if defined NO_PROXY (set "NO_PROXY=localhost,127.0.0.1,::1,%NO_PROXY%") else set "NO_PROXY=localhost,127.0.0.1,::1"')+@($lines[2..($lines.Count-1)])
-Write-ManagedLauncher $file $lines;Log "Создан $file";return $true
+if($forgeNoProxy.Checked){
+ $lines=@($lines[0..1])+@('if defined NO_PROXY (set "NO_PROXY=127.0.0.1,localhost,::1,%NO_PROXY%") else set "NO_PROXY=127.0.0.1,localhost,::1"')+@($lines[2..($lines.Count-1)])
+}
+Write-ManagedLauncher $file $lines;
+if((Resolve-Forge $forgePath.Text) -ieq $r){$script:forgeProxyRoot=$r}
+Log "Создан $file";return $true
 }
 function Confirm-LauncherProxy([string]$file){
 Assert-PlainPath $file
@@ -1891,7 +1934,7 @@ $bytes=[IO.File]::ReadAllBytes($file)
 if(@($bytes | Where-Object {$_ -gt 127}).Count){return}
 $lines=[IO.File]::ReadAllLines($file,[Text.Encoding]::ASCII)
 if($lines.Count -lt 8 -or $lines[0] -cne '@echo off' -or $lines[1] -cne 'setlocal DisableDelayedExpansion'){return}
-if(-not @($lines | Where-Object {$_ -match '^"%~dp0venv\\Scripts\\python\.exe" launch\.py --port \d+.*(?:^|\s)--uv(?:\s|$)'}).Count){return}
+if(-not @($lines | Where-Object {$_ -match '^"%~dp0venv\\Scripts\\python\.exe" launch\.py --port \d+.*(?:^|\s)--uv(?:-symlink|-local-cache)?(?:\s|$)'}).Count){return}
 $idx=[Array]::IndexOf($lines,'set "VIRTUAL_ENV="')
 if($idx -lt 0){return}
 [void](Forge-Python $r)
@@ -1921,7 +1964,7 @@ return $true
 function Open-ForgeLauncher([string]$r){
 $file=Join-Path $r 'Start-ShaDar-Forge.bat';if(-not (Test-Path -LiteralPath $file -PathType Leaf)){throw 'Сначала создайте BAT запуска.'}
 Confirm-ForgeLauncherEnvironment $r $file
-Confirm-LauncherProxy $file
+# Respect the saved NO_PROXY choice; never rewrite it on launch.
 [void](Start-Process -FilePath $file -WorkingDirectory $r)
 Log 'Запуск Forge передан его собственному установщику. Дождитесь сообщения о готовности WebUI в консоли Forge; этот менеджер не подтверждает завершение установки.'
 }
@@ -2066,11 +2109,12 @@ $idx=$hits[0];$m=[regex]::Match($lines[$idx],$pat);$lines[$idx]='"%~dp0'+$e.Rela
 if(-not $isComfy){
 $hitsEnv=@(for($i=0;$i -lt $lines.Count;$i++){if($lines[$i] -match '^set "VIRTUAL_ENV=.*"$'){$i}})
 if($hitsEnv.Count -ne 1){throw 'BAT Forge не содержит ожидаемую настройку VIRTUAL_ENV. Сначала создайте BAT заново.'}
-$useUv=(Existing-ForgeProfile $r).Uv
+$launchArgs=Read-LauncherArguments $file $false $true
+$useUv=(@(Split-ArgumentText $launchArgs.Extra | Where-Object {$_.Flag -in @('--uv','--uv-symlink','--uv-local-cache')}).Count -gt 0)
 $lines[$hitsEnv[0]]=if($useUv){'set "VIRTUAL_ENV=%~dp0'+$e.RelativeDir+'"'}else{'set "VIRTUAL_ENV="'}
 if($useUv -and $lines -notcontains 'set "PATH=%VIRTUAL_ENV%\Scripts;%PATH%"'){
 $i=$hitsEnv[0];$lines=@($lines[0..$i])+@('set "PATH=%VIRTUAL_ENV%\Scripts;%PATH%"')+@($lines[($i+1)..($lines.Count-1)])
-}
+}elseif(-not $useUv){$lines=@($lines | Where-Object {$_ -cne 'set "PATH=%VIRTUAL_ENV%\Scripts;%PATH%"'})}
 }
 Assert-PlainPath $file
 $tmp=$file+'.'+[Guid]::NewGuid().ToString('N')+'.tmp'
@@ -2091,7 +2135,7 @@ try{if($d.ShowDialog($form) -eq 'OK'){return $c.Text.Trim()}}finally{$d.Dispose(
 return $null
 }
 function Get-CoreBranch([string]$git,[string]$r,[string]$kind){
-switch($kind){'Forge Neo'{return 'neo'};'Forge Classic'{return 'classic'};'Forge original'{return 'main'}}
+switch($kind){'Forge Neo'{return 'neo'};'Forge Classic'{return 'classic'};'Forge Neo (torch)'{return 'torch'};'Forge original'{return 'main'}}
 $res=Run-External $git @('symbolic-ref','--quiet','--short','refs/remotes/origin/HEAD') $r -Quiet -AllowFailure
 $s=($res.Out -join '').Trim();if($res.Code -eq 0 -and $s -match '^origin/(.+)$'){return $Matches[1]}
 foreach($name in @('master','main')){if((Run-External $git @('show-ref','--verify','--quiet',('refs/remotes/origin/'+$name)) $r -Quiet -AllowFailure).Code -eq 0){return $name}}
@@ -2161,7 +2205,7 @@ if((Run-External $git @('merge-base','--is-ancestor',$tip,$choice.Commit) $r -Qu
 [void](Run-External $git @('-c','submodule.recurse=false','merge','--ff-only','--no-autostash','--no-overwrite-ignore',$choice.Commit) $r)
 }else{[void](Run-External $git @('-c','submodule.recurse=false','checkout','--no-overwrite-ignore','-b',$branch,'--track',('origin/'+$branch)) $r)}
 }else{
-$prefix=switch($kind){'Forge Neo'{'neo'};'Forge Classic'{'classic'};'Forge original'{'original'};default{'comfy'}}
+$prefix=switch($kind){'Forge Neo'{'neo'};'Forge Classic'{'classic'};'Forge Neo (torch)'{'torch'};'Forge original'{'original'};default{'comfy'}}
 $name='shadar-'+$prefix+'-'+$choice.Commit.Substring(0,10)+'-'+[Guid]::NewGuid().ToString('N').Substring(0,6)
 [void](Run-External $git @('-c','submodule.recurse=false','checkout','--no-overwrite-ignore','-b',$name,$choice.Commit) $r)
 }
@@ -2174,7 +2218,7 @@ $choice=Select-CoreRevision $git $r $kind $true;if(-not $choice){throw 'Выбо
 }
 }
 function Restore-CoreVersion([string]$r,[string]$kind){
-if($kind -notin @('ComfyUI','Forge Neo','Forge Classic','Forge original')){throw 'Тип Forge не определён.'}
+if($kind -notin @('ComfyUI','Forge Neo','Forge Classic','Forge original','Forge Neo (torch)')){throw 'Тип Forge не определён.'}
 $history=@(Get-VersionHistory $r);if(-not $history.Count){throw 'Нет записей отката. Они появятся после обновления или смены версии.'}
 $labels=@($history|ForEach-Object {"$($_.Date) | $($_.Commit.Substring(0,12)) | $($_.Branch) | $($_.Reason)"})
 $pick=Show-MaintChoice 'История версий и откат' 'Откат меняет только ядро. Пакеты, расширения и модели не восстанавливаются автоматически. Откат сам записывается в историю.' $labels
@@ -2200,7 +2244,7 @@ if($old.Portable -or $old.Name -notmatch '^(?:venv|\.venv|venv-[A-Za-z0-9][A-Za-
 Assert-PlainPath $old.Path
 }
 }
-$default=switch($entry.Kind){'Forge Neo'{'3.13.12'};'Forge Classic'{'3.11'};'Forge original'{'3.10.6'};default{$pyVersion.Text}}
+$default=switch($entry.Kind){'Forge Neo'{'3.13.12'};'Forge Classic'{'3.11'};'Forge Neo (torch)'{'3.13.12'};'Forge original'{'3.10.6'};default{$pyVersion.Text}}
 if($old){try{$v=Run-External $old.Python @('--version') $r -Quiet -AllowFailure;if($v.Code -eq 0 -and ($v.Out -join '') -match 'Python (3\.\d+\.\d+)'){$default=$Matches[1]}}catch{Check-Cancel;Log 'Версию прежнего Python определить не удалось; выберите версию вручную.'}}
 $pv=Show-MaintChoice 'Python для нового окружения' 'Выберите версию Python. uv при необходимости скачает интерпретатор. Существующее окружение не удаляется без подтверждения.' @('3.13.12','3.13','3.12','3.11','3.10','3.14') $true $default
 if(-not $pv){return};if($pv -notmatch '^3\.(10|11|12|13|14)(\.\d+)?$'){throw 'Неверная версия Python.'}
@@ -2419,7 +2463,7 @@ $r=Get-ModelRoot $entry;$isComfy=$entry.Kind -eq 'ComfyUI'
 $zip=[IO.Compression.ZipFile]::OpenRead($file)
 try{
 if(@($zip.Entries|Where-Object {$_.FullName -ieq 'manifest.json'}).Count -ne 1){throw 'Нужен ровно один manifest.json.'};$m=$zip.GetEntry('manifest.json');if(-not $m){throw 'Не найден manifest.json ShaDar.'};$manifest=ConvertFrom-Json (Read-ZipText $m)
-if($manifest.Format -ne 'ShaDar-settings-1' -or $manifest.Kind -notin @('ComfyUI','Forge Neo','Forge Classic','Forge original','Forge (не определён)') -or ($manifest.Kind -eq 'ComfyUI') -ne $isComfy){throw 'Неподдерживаемый архив или несовместимый тип сборки.'}
+if($manifest.Format -ne 'ShaDar-settings-1' -or $manifest.Kind -notin @('ComfyUI','Forge Neo','Forge Classic','Forge original','Forge Neo (torch)','Forge (не определён)') -or ($manifest.Kind -eq 'ComfyUI') -ne $isComfy){throw 'Неподдерживаемый архив или несовместимый тип сборки.'}
 $plan=@();$total=0L;$seen=@{}
 foreach($z in $zip.Entries){if($z.FullName -eq 'manifest.json'){continue};if($z.FullName -notlike 'settings/*'){throw 'Неизвестный путь в архиве.'};$rel=$z.FullName.Substring(9).Replace('/','\');if(-not (Test-SettingRelative $rel $isComfy) -or $seen.ContainsKey($rel)){throw "Недопустимый или повторный путь: $rel"};$seen[$rel]=$true
 $total+=$z.Length;$dest=Join-Path $r $rel;Assert-PlainPath $dest
@@ -2449,7 +2493,7 @@ else{
 $a=$manifest.Launcher;$port=0;if(-not [int]::TryParse([string]$a.Port,[ref]$port) -or $port -lt 1 -or $port -gt 65535){throw 'Недопустимый порт архива.'}
 $catalog=Get-ArgumentCatalog $r $active.Python $isComfy;$unknown=@(Test-ArgumentSelection ([string]$a.Extra) $catalog $isComfy ([bool]$a.Cpu));if($unknown.Count -and -not (Ask ('Неизвестные этой сборке аргументы: '+($unknown -join ', ')+'. Восстановить BAT?'))){Log 'Аргументы пропущены.';$script:skip++;return}
 if($isComfy){$old=@($portBox.Value,$autoBrowser.Checked,$launchCpu.Checked,$launchArgs.Text);try{$portBox.Value=$port;$autoBrowser.Checked=[bool]$a.Browser;$launchCpu.Checked=[bool]$a.Cpu;$launchArgs.Text=[string]$a.Extra;[void](Make-Launcher $r $active.Python $launchCpu.Checked -Confirmed);$script:ok++;Log 'Аргументы ComfyUI восстановлены.'}finally{$portBox.Value=$old[0];$autoBrowser.Checked=$old[1];$launchCpu.Checked=$old[2];$launchArgs.Text=$old[3]}}
-else{$old=@($forgePort.Value,$forgeBrowser.Checked,$forgeFlags.Text);try{$forgePort.Value=$port;$forgeBrowser.Checked=[bool]$a.Browser;$forgeFlags.Text=[string]$a.Extra;[void](Make-ForgeLauncher $r (Existing-ForgeProfile $r).Uv -Confirmed);$script:ok++;Log 'Аргументы Forge восстановлены.'}finally{$forgePort.Value=$old[0];$forgeBrowser.Checked=$old[1];$forgeFlags.Text=$old[2]}}
+else{$old=@($forgePort.Value,$forgeBrowser.Checked,$forgeFlags.Text,$forgeNoProxy.Checked);try{$forgePort.Value=$port;$forgeBrowser.Checked=[bool]$a.Browser;$forgeFlags.Text=[string]$a.Extra;$forgeNoProxy.Checked=if($null -eq $a.NoProxy){$true}else{[bool]$a.NoProxy};if(Make-ForgeLauncher $r (Existing-ForgeProfile $r).Uv -Confirmed -ExactArguments:([bool]$a.UvExplicit)){$script:ok++;Log 'Аргументы Forge восстановлены.'}else{$script:skip++;Log 'Восстановление BAT отменено.'}}finally{$forgePort.Value=$old[0];$forgeBrowser.Checked=$old[1];$forgeFlags.Text=$old[2];$forgeNoProxy.Checked=$old[3]}}
 }
 }
 if($categories -contains 'Links' -and @($manifest.Links|Where-Object {$_}).Count -and (Ask 'Воссоздать ссылки на модели? Будут использованы исходные абсолютные пути; отсутствующие цели и занятые папки пропускаются.')){
@@ -2604,7 +2648,7 @@ $a=Get-ArchiveManifest $source @('Launcher');$a=$a.Launcher;$active=Get-ActiveEn
 if(-not $a -or -not $active){throw 'BAT источника или Python назначения не найден.'}
 $catalog=Get-ArgumentCatalog $dst $active.Python $isComfy;$unknown=@(Test-ArgumentSelection ([string]$a.Extra) $catalog $isComfy ([bool]$a.Cpu));if($unknown.Count -and -not (Ask ('Неизвестные аргументы: '+($unknown -join ', ')+'. Перенести BAT?'))){throw 'Перенос аргументов отменён.'}
 if($isComfy){$old=@($portBox.Value,$autoBrowser.Checked,$launchCpu.Checked,$launchArgs.Text);try{$portBox.Value=$a.Port;$autoBrowser.Checked=[bool]$a.Browser;$launchCpu.Checked=[bool]$a.Cpu;$launchArgs.Text=[string]$a.Extra;[void](Make-Launcher $dst $active.Python $launchCpu.Checked -Confirmed)}finally{$portBox.Value=$old[0];$autoBrowser.Checked=$old[1];$launchCpu.Checked=$old[2];$launchArgs.Text=$old[3]}}
-else{$old=@($forgePort.Value,$forgeFlags.Text);try{$forgePort.Value=$a.Port;$forgeFlags.Text=[string]$a.Extra;[void](Make-ForgeLauncher $dst (Existing-ForgeProfile $dst).Uv -Confirmed)}finally{$forgePort.Value=$old[0];$forgeFlags.Text=$old[1]}}
+else{$old=@($forgePort.Value,$forgeFlags.Text,$forgeNoProxy.Checked);try{$forgePort.Value=$a.Port;$forgeFlags.Text=[string]$a.Extra;$forgeNoProxy.Checked=if($null -eq $a.NoProxy){$true}else{[bool]$a.NoProxy};if(-not (Make-ForgeLauncher $dst (Existing-ForgeProfile $dst).Uv -Confirmed -ExactArguments:([bool]$a.UvExplicit))){throw 'Перенос BAT отменён.'}}finally{$forgePort.Value=$old[0];$forgeFlags.Text=$old[1];$forgeNoProxy.Checked=$old[2]}}
 Log 'Аргументы перенесены в BAT нового окружения.';$script:ok++
 }catch{Check-Cancel;$script:bad++;Log ('BAT: '+$_.Exception.Message)}}
 if($cats -contains 'Links'){foreach($l in @(Get-ImportedLinks $source $entry)){Check-Cancel;try{Add-ModelChildLink $l.Dest $l.Target}catch{Check-Cancel;$script:bad++;Log ('Ссылка: '+$_.Exception.Message)}}}
@@ -2644,7 +2688,7 @@ foreach($p in @($rootBox.Text,$forgePath.Text)){if($p){Add-Detected $p}}
 Refresh-Maintenance $preferred;Set-Page 'maintenance'
 }
 function Change-MaintRevision($entry){
-$r=Get-ModelRoot $entry;if($entry.Kind -notin @('ComfyUI','Forge Neo','Forge Classic','Forge original')){throw 'Сначала необходимо определить тип Forge.'}
+$r=Get-ModelRoot $entry;if($entry.Kind -notin @('ComfyUI','Forge Neo','Forge Classic','Forge original','Forge Neo (torch)')){throw 'Сначала необходимо определить тип Forge.'}
 $git=Find-Exe 'git';Assert-GitRoot $git $r
 $choice=Select-CoreRevision $git $r $entry.Kind;if(-not $choice){return}
 if(-not (Ask "Закройте сборку. Переключить $r на $($choice.Label)?`nЯдро изменится, зависимости и модели останутся. Для старого ядра может потребоваться отдельное venv.")){return}
@@ -2710,6 +2754,7 @@ $libImport.Add_Click({Run-Operation 'Импорт ссылок из другой
 $sysLse.Add_Click({Run-Operation 'Установка Link Shell Extension' {Install-LinkShell;Show-System} $false})
 $forgeResume.Add_Click({Run-Operation 'Продолжение установки Forge' {Resume-Forge}})
 $forgePath.Add_SelectedIndexChanged({if(-not $script:busy -and (Resolve-Forge $forgePath.Text)){Set-ForgeDetected (Resolve-Forge $forgePath.Text)}})
+$forgePath.Add_Leave({if(-not $script:busy -and (Resolve-Forge $forgePath.Text)){Set-ForgeDetected (Resolve-Forge $forgePath.Text)}})
 
 $navComfy.Add_Click({Set-Page 'comfy'})
 $navForge.Add_Click({Set-Page 'forge'})
@@ -2724,7 +2769,7 @@ $d=New-Object Windows.Forms.Form;$d.Text='Официальные источни�
 $items=@(@('WinGet / App Installer','https://learn.microsoft.com/windows/package-manager/winget/'),@('Git for Windows','https://git-scm.com/download/win'),@('uv','https://docs.astral.sh/uv/getting-started/installation/'),@('Visual C++ Redistributable','https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist'),@('Visual Studio Build Tools','https://visualstudio.microsoft.com/downloads/'),@('CUDA Toolkit','https://developer.nvidia.com/cuda-downloads'))
 $y=12;foreach($item in $items){$b=New-Object Windows.Forms.Button;$b.Text=$item[0];$b.Tag=$item[1];$b.Location=New-Object Drawing.Point(15,$y);$b.Size=New-Object Drawing.Size(500,40);$b.BackColor=$panelColor;$b.ForeColor=$fg;$b.Add_Click({param($sender,$event) Open-Official ([string]$sender.Tag)});$d.Controls.Add($b);$y+=47};[void]$d.ShowDialog($form);$d.Dispose()
 })
-$forgeType.Add_SelectedIndexChanged({$forgePy.Text=switch($forgeType.SelectedIndex){0{'3.13.12'}1{'3.11'}2{'3.10.6'}}})
+$forgeType.Add_SelectedIndexChanged({$forgePy.Text=switch($forgeType.SelectedIndex){0{'3.13.12'}1{'3.11'}2{'3.10.6'}3{'3.13.12'}}})
 $forgeChoose.Add_Click({$p=Select-Folder 'Папка Forge с launch.py' $forgePath.Text;if($p){$r=Resolve-Forge $p;if($r){Register-Install $r (Get-ForgeKind $r);$forgePath.Text=$r;Set-ForgeDetected $r}else{Log 'Forge не найден.'}}})
 $forgeInstall.Add_Click({Run-Operation 'Подготовка новой сборки Forge' {New-Forge}})
 $forgeUpdate.Add_Click({Run-Operation 'Обновление Forge' {Update-Forge}})
@@ -2808,11 +2853,12 @@ if(Test-Path -LiteralPath $p -PathType Container){foreach($sub in (Get-ChildItem
 }
 }
 }
-foreach($drive in [IO.DriveInfo]::GetDrives()){if($drive.DriveType -eq 'Fixed' -and $drive.IsReady){foreach($n in @('Forge','Forge Neo','Forge Classic','sd-webui-forge-neo','sd-webui-forge-classic','stable-diffusion-webui-forge')){Add-Detected (Join-Path $drive.RootDirectory.FullName $n)}}}
+foreach($drive in [IO.DriveInfo]::GetDrives()){if($drive.DriveType -eq 'Fixed' -and $drive.IsReady){foreach($n in @('Forge','Forge Neo','Forge Classic','sd-webui-forge-neo','sd-webui-forge-classic','sd-webui-forge-neo-torch','stable-diffusion-webui-forge')){Add-Detected (Join-Path $drive.RootDirectory.FullName $n)}}}
 if($rootBox.Items.Count){$rootBox.SelectedIndex=0;Refresh-Env}
 if($forgePath.Items.Count){$forgePath.SelectedIndex=0}
 $script:loadingLibrary=$false;Save-Library;Refresh-Library
-Log 'v0.2.7: кнопка запуска ComfyUI и создание отсутствующего BAT по подтверждению.'
+Log 'v0.2.10: галочка NO_PROXY в настройках BAT Forge; выбор сохраняется и не меняется при запуске.'
+Log 'v0.2.9: проверка uv по исходникам установленной сборки; добавлена экспериментальная ветка torch.'
 Log 'v0.2.6: обычный venv и .venv, пересоздание на прежнем месте с резервной копией, штатный PyTorch при подготовке venv.'
 Log 'Обслуживание, новая установка и BAT запуска разделены. PyTorch: Latest stable / Latest nightly / конкретная версия.'
 Log 'Manager и Crystools устанавливаются через Git в custom_nodes. Галочки действуют также для кнопки доустановки. Встроенный Manager не включается автоматически.'

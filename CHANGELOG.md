@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.2.10 — Preview
+
+- Add a selectable localhost proxy bypass (`NO_PROXY`) to Forge launcher settings and the argument editor. Preserve existing proxy exclusions, import the choice from existing BAT files, and respect it at launch.
+
+## v0.2.9
+
+- Recognize the experimental Forge `torch` branch for installation and maintenance.
+- Validate uv flags against the installed Forge argument definitions and preserve uv choices when switching environments.
+
+## v0.2.8
+
+- Expose `--uv` in the Forge argument editor and preserve the selected state when saving launchers.
+
 ## v0.2.7 — Preview
 
 - Added direct ComfyUI launch from its maintenance tab and a prompt to generate a missing launcher.

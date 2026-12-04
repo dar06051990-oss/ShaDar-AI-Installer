@@ -1,12 +1,12 @@
-# ShaDar AI Installer v0.2.7 Preview
+# ShaDar AI Installer v0.2.10 Preview
 
-First public release of the portable Windows manager for ComfyUI and Forge.
+Update to the portable Windows manager for ComfyUI and Forge.
 
-- Standard upstream repositories and Python environments — no installer lock-in.
-- Install, discover, update, and maintain ComfyUI, Forge Neo, Forge Classic and original Forge.
-- Choose Python and PyTorch versions, manage virtual environments and launchers, share model folders, back up supported settings and manage core revisions.
-- Direct launch for both Forge and ComfyUI.
+- Added the `--uv` argument to the Forge argument editor, with support checked against the installed branch.
+- Added the experimental Forge `torch` branch to installation and maintenance.
+- Added a selectable localhost proxy bypass (`NO_PROXY`) for new and existing Forge launchers, preserving existing proxy exclusions.
+- Retains the previous installation, environment management and maintenance features.
 
-Download the BAT and run it on Windows. The current GUI is in Russian. Git, uv and required system components can be installed with user confirmation through WinGet where available.
+Download the BAT and run it on Windows. The GUI is in Russian. Existing Forge and ComfyUI installations do not need to be reinstalled.
 
-This is an unsigned development preview, not a fully validated production installer. Automated syntax verification is not a GPU or end-to-end installation test. Keep backups before maintenance.
+This is an unsigned development preview. Automated syntax and checksum verification are not an end-to-end installation or GPU test. Keep backups before maintenance.
