@@ -1,12 +1,8 @@
-# ShaDar AI Installer v0.2.10 Preview
+# ShaDar AI Installer v0.2.12 Preview
 
-Update to the portable Windows manager for ComfyUI and Forge.
+- Fetch available PyTorch Stable/Nightly versions from the official wheel indexes for ComfyUI, Forge and environment preparation.
+- Change PyTorch in an existing selected virtual environment without recreating it. Confirmation, dependency dry-run and previous-version records are included; automatic rollback is not.
+- Routine dependency maintenance protects only torch, torchvision and torchaudio.
+- Retains earlier launcher, installation and maintenance features.
 
-- Added the `--uv` argument to the Forge argument editor, with support checked against the installed branch.
-- Added the experimental Forge `torch` branch to installation and maintenance.
-- Added a selectable localhost proxy bypass (`NO_PROXY`) for new and existing Forge launchers, preserving existing proxy exclusions.
-- Retains the previous installation, environment management and maintenance features.
-
-Download the BAT and run it on Windows. The GUI is in Russian. Existing Forge and ComfyUI installations do not need to be reinstalled.
-
-This is an unsigned development preview. Automated syntax and checksum verification are not an end-to-end installation or GPU test. Keep backups before maintenance.
+Download the BAT and run it on Windows. The GUI is in Russian. Existing installations do not need to be reinstalled. This is an unsigned development preview. Syntax and checksum verification do not constitute a full installation or GPU test. Back up working environments before changing packages.

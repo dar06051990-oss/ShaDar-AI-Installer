@@ -24,7 +24,7 @@ $script:ok = 0
 $script:bad = 0
 $script:skip = 0
 $script:unsafeChange = $false
-$script:protected = @('torch','torchvision','torchaudio','xformers','sageattention','sageattention2','triton','triton-windows','flash-attn','flash-attn-2','ck','comfy-kitchen','comfy-aimdo','torchao','torchcodec','nunchaku','bitsandbytes','onnxruntime-gpu','onnxruntime','transformers','peft','diffusers')
+$script:protected = @('torch','torchvision','torchaudio')
 $script:logDir = Join-Path $env:LOCALAPPDATA 'ShaDar\AI Installer\logs'
 [void][IO.Directory]::CreateDirectory($script:logDir)
 $script:logPath = Join-Path $script:logDir ('manager-{0}-{1}.log' -f (Get-Date -Format 'yyyyMMdd-HHmmss'),$PID)
@@ -34,7 +34,7 @@ $fg = [Drawing.Color]::FromArgb(235,238,244)
 $muted = [Drawing.Color]::FromArgb(174,184,199)
 $accent = [Drawing.Color]::FromArgb(52,88,157)
 $form = New-Object Windows.Forms.Form
-$form.Text = 'ShaDar AI Installer 0.2.10 (Preview)'
+$form.Text = 'ShaDar AI Installer 0.2.12 (Preview)'
 $form.StartPosition = 'CenterScreen'
 $form.ClientSize = New-Object Drawing.Size(1040,822)
 $form.MinimumSize = New-Object Drawing.Size(1056,861)
@@ -98,12 +98,12 @@ $builds=Add-Check 'Разрешить сборку зависимостей из
 $diagnose=Add-Button 'Проверить окружение' 520 294 240 34
 $comfyRun=Add-Button 'Запустить ComfyUI' 770 294 250 34
 $addonInstall=Add-Button 'Установить Manager / Crystools' 20 294 310 34
-$existingHint=Add-Label 'Пакеты защищены.' 345 301 170 24
+$existingHint=Add-Label 'PyTorch защищён.' 345 301 170 24
 $existingHint.ForeColor=$muted
 Add-Section '2. НОВАЯ УСТАНОВКА — не изменяет существующее окружение' 337
 [void](Add-Label 'Python' 20 367 80)
 $pyVersion=Add-Combo 102 364 124 $true
-[void]$pyVersion.Items.AddRange(@('3.13.12','3.13','3.14','3.12','3.11'))
+[void]$pyVersion.Items.AddRange(@('3.13.12','3.13','3.14','3.15','3.12','3.11','3.10'))
 $pyVersion.Text='3.13.12'
 [void](Add-Label 'PyTorch' 242 367 90)
 $torchChoice=Add-Combo 334 364 233
@@ -111,7 +111,7 @@ $torchChoice=Add-Combo 334 364 233
 $torchChoice.SelectedIndex=0
 [void](Add-Label 'CUDA' 586 367 65)
 $cudaChoice=Add-Combo 650 364 110 $true
-[void]$cudaChoice.Items.AddRange(@('cu130','cu132','cu134','cu135','cu128','cu126','cpu'))
+[void]$cudaChoice.Items.AddRange(@('cu134','cu132','cu130','cu129','cu128','cu126','cu124','cu121','cu118','cu117','cu116','cu115','cu113','cu111','cu110','cu102','cu101','cu100','cu92','cu91','cu90','cu80','cu75','cpu'))
 $cudaChoice.Text='cu130'
 $install=Add-Button 'Установить ComfyUI' 770 361 250
 $install.BackColor=$accent
@@ -178,19 +178,19 @@ $forgeType=Add-Combo 20 287 320
 [void]$forgeType.Items.AddRange(@('Forge Neo','Forge Classic','Forge original (lllyasviel)','Forge Neo (torch / experimental)'));$forgeType.SelectedIndex=0
 [void](Add-Label 'Python' 360 262 150)
 $forgePy=Add-Combo 360 287 150 $true
-[void]$forgePy.Items.AddRange(@('3.13.12','3.13','3.12','3.11','3.10'));$forgePy.Text='3.13.12'
+[void]$forgePy.Items.AddRange(@('3.13.12','3.13','3.14','3.15','3.12','3.11','3.10'));$forgePy.Text='3.13.12'
 $forgeInstall=Add-Button 'Установить Forge' 770 282 250 38;$forgeInstall.BackColor=$accent
 [void](Add-Label 'PyTorch:' 20 330 75)
 $forgeTorch=Add-Combo 100 326 180
 [void]$forgeTorch.Items.AddRange(@('Штатный','Stable','Nightly'));$forgeTorch.SelectedIndex=0
 [void](Add-Label 'CUDA' 290 330 60)
 $forgeCuda=Add-Combo 350 326 110 $true
-[void]$forgeCuda.Items.AddRange(@('cu130','cu132','cu134','cu135','cu128','cu126','cu121','cpu'));$forgeCuda.Text='cu130'
+[void]$forgeCuda.Items.AddRange(@('cu134','cu132','cu130','cu129','cu128','cu126','cu124','cu121','cu118','cu117','cu116','cu115','cu113','cu111','cu110','cu102','cu101','cu100','cu92','cu91','cu90','cu80','cu75','cpu'));$forgeCuda.Text='cu130'
 [void](Add-Label 'Версия (пусто = latest)' 470 330 190)
 $forgeTorchVersion=Add-Combo 665 326 355 $true
 $forgeResume=Add-Button 'Продолжить / исправить установку' 20 365 345
 $forgeComHint=Add-Label 'Штатный: версии автора.' 380 369 340 25
-$forgeCudaRefresh=Add-Button 'Обновить CUDA' 770 365 250
+$forgeCudaRefresh=Add-Button 'Получить версии PyTorch' 770 365 250
 $forgeComHint.ForeColor=$muted
 Add-Section 'BAT ЗАПУСКА' 402
 [void](Add-Label 'Порт' 20 435 80)
@@ -236,13 +236,14 @@ $maintHistory=Add-Label 'История: —' 790 187 230
 $maintVersion=Add-Button 'Выбрать версию / тег / коммит' 20 216 330
 $maintRollback=Add-Button 'История / откат ядра' 360 216 330
 $maintPoint=Add-Button 'Создать точку отката' 700 216 320
-Add-Section '2. ВИРТУАЛЬНЫЕ ОКРУЖЕНИЯ — создание и пересоздание' 258
+Add-Section '2. ВИРТУАЛЬНЫЕ ОКРУЖЕНИЯ — создание, пересоздание и PyTorch' 258
 $maintEnv=Add-Combo 20 288 1000
 $maintActive=Add-Label 'Активное окружение: —' 20 320 1000
-$maintCreate=Add-Button 'Создать venv' 20 350 245
-$maintRecreate=Add-Button 'Пересоздать venv' 275 350 245
-$maintActivate=Add-Button 'Сделать активным' 530 350 245
-$maintRemove=Add-Button 'Удалить неактивное' 785 350 235
+$maintCreate=Add-Button 'Создать venv' 20 350 192
+$maintRecreate=Add-Button 'Пересоздать venv' 222 350 192
+$maintTorch=Add-Button 'Сменить PyTorch' 424 350 192
+$maintActivate=Add-Button 'Сделать активным' 626 350 192
+$maintRemove=Add-Button 'Удалить неактивное' 828 350 192
 $maintCheck=Add-Button 'Проверить пакеты' 20 390 245
 $maintExport=Add-Button 'Экспорт пакетов' 275 390 245
 $maintCmd=Add-Button 'Открыть CMD в venv' 530 390 245
@@ -277,7 +278,7 @@ $log.BackColor=[Drawing.Color]::FromArgb(15,18,24);$log.ForeColor=$fg;$log.Borde
 $form.Controls.Add($log)
 $inputs=@($addManager,$addCrystools,$addonInstall,$rootBox,$pythonBox,$choose,$scan,$refresh,$pyVersion,$torchChoice,$cudaChoice,$torchChannel,$torchVersion,$versionsRefresh,$portBox,$autoBrowser,$launchCpu,$launchArgs,$withDeps,$builds,$install,$launch,$update,$nodeInstall,$nodesUpdate,$deps,$diagnose,$comfyRun,$logOpen,$quit)
 $inputs+=@($navComfy,$navForge,$navSystem,$sysCheck,$sysBasic,$sysCompiler,$sysCudaVersion,$sysCuda,$sysLinks,$sysDriver,$forgePath,$forgeChoose,$forgeUpdate,$forgeDeps,$forgeInspect,$forgeRun,$forgeType,$forgePy,$forgeInstall,$forgePort,$forgeBrowser,$forgeNoProxy,$forgeLauncher,$forgeFlags,$forgeExtInstall,$forgeExtUpdate,$forgeExtDeps)
-$inputs+=@($comfyArgEdit,$forgeArgEdit,$navMaint,$libManage,$maintBuild,$maintRefresh,$maintVersion,$maintRollback,$maintPoint,$maintEnv,$maintCreate,$maintRecreate,$maintActivate,$maintRemove,$maintCheck,$maintExport,$maintCmd,$maintEnvFolder,$maintBackup,$maintRestore,$maintTransfer,$maintClean,$maintUndoBat,$maintOpenData)
+$inputs+=@($comfyArgEdit,$forgeArgEdit,$navMaint,$libManage,$maintBuild,$maintRefresh,$maintVersion,$maintRollback,$maintPoint,$maintEnv,$maintCreate,$maintRecreate,$maintTorch,$maintActivate,$maintRemove,$maintCheck,$maintExport,$maintCmd,$maintEnvFolder,$maintBackup,$maintRestore,$maintTransfer,$maintClean,$maintUndoBat,$maintOpenData)
 $inputs+=@($navLibrary,$libScan,$libAdd,$libForget,$libFolder,$libList,$libService,$libLaunch,$libLink,$libImport,$forgeScan,$forgeResume,$forgeTorch,$forgeCuda,$forgeTorchVersion,$forgeCudaRefresh,$sysLse)
 $script:libraryPath=Join-Path $env:LOCALAPPDATA 'ShaDar\AI Installer\installations.json'
 $script:loadingLibrary=$true
@@ -959,7 +960,7 @@ Log "Установка была начата, но не подтвержден�
 throw
 }
 foreach($n in $pins.Keys){if(-not $after.ContainsKey($n) -or $after[$n] -cne $pins[$n]){$script:unsafeChange=$true;throw "ВНИМАНИЕ: версия $n изменилась! Прекратите обновление."}}
-Log 'Версии защищённых пакетов сохранены.'
+Log 'Версии PyTorch (torch, torchvision, torchaudio) сохранены.'
 } finally {Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue}
 }
 function Assert-GitRoot([string]$git,[string]$r) {
@@ -1370,15 +1371,15 @@ Log "Получение списка CUDA: $url"
 $task=$client.GetStringAsync($url)
 while(-not $task.IsCompleted){[Windows.Forms.Application]::DoEvents();Check-Cancel;[Threading.Thread]::Sleep(50)}
 Check-Cancel;$html=$task.GetAwaiter().GetResult()
-$names=@([regex]::Matches($html,'(?i)href\s*=\s*["''][^"''?#]*?(?:/|["''])?(cu\d{3,4}|cpu)/?["'']') | ForEach-Object {$_.Groups[1].Value.ToLowerInvariant()} | Sort-Object -Unique)
+$names=@([regex]::Matches($html,'(?i)href\s*=\s*["''][^"''?#]*?(?:/|["''])?(cu\d{2,4}|cpu)/?["'']') | ForEach-Object {$_.Groups[1].Value.ToLowerInvariant()} | Sort-Object -Unique)
 if(-not @($names | Where-Object {$_ -match '^cu\d+$'}).Count){throw 'Официальный индекс не вернул список CUDA.'}
 $script:cudaIndexCache[$key]=@($names | Where-Object {$_ -ne 'cpu'} | Sort-Object { [int]($_.Substring(2)) } -Descending)+@('cpu')
 Log ('Индексы: '+($script:cudaIndexCache[$key] -join ', ')+'. Наличие совместимых Windows wheel проверяется перед установкой.')
 }finally{$client.Dispose()}
 }
 if($script:cudaIndexCache.ContainsKey($key)){return $script:cudaIndexCache[$key]}
-if($nightly){return @('cu135','cu134','cu132','cpu')}
-return @('cu130','cu132','cu134','cu128','cu126','cu124','cu121','cu118','cpu')
+if($nightly){return @('cu135','cu134','cu132','cu130','cu129','cu128','cu126','cu124','cu121','cu118','cu117','cu116','cu115','cu113','cu112','cu111','cu110','cu102','cu101','cu100','cu92','cu90','cu80','cpu')}
+return @('cu134','cu132','cu130','cu129','cu128','cu126','cu124','cu121','cu118','cu117','cu116','cu115','cu113','cu111','cu110','cu102','cu101','cu100','cu92','cu91','cu90','cu80','cu75','cpu')
 }
 function Sync-CudaList($combo,[bool]$nightly,[bool]$fetch=$false,[bool]$channelChanged=$false){
 if($script:syncCuda){return};$script:syncCuda=$true
@@ -1395,14 +1396,14 @@ function Sync-ForgeTorchControls([bool]$channelChanged=$false){
 $stock=$forgeTorch.SelectedIndex -eq 0
 $forgeCuda.Enabled=(-not $stock -and -not $script:busy);$forgeTorchVersion.Enabled=$forgeCuda.Enabled;$forgeCudaRefresh.Enabled=$forgeCuda.Enabled
 if($stock){$forgeComHint.Text='Штатный: версии из исходников Forge.'}
-else{$forgeComHint.Text='Пустая версия = latest; CUDA можно обновить.';if($channelChanged){$forgeTorchVersion.Text='';Sync-CudaList $forgeCuda ($forgeTorch.SelectedIndex -eq 2) $false $true}}
+else{$forgeComHint.Text='Пустая версия = latest; список с сайта.';if($channelChanged){$forgeTorchVersion.Items.Clear();$forgeTorchVersion.Text='';Sync-CudaList $forgeCuda ($forgeTorch.SelectedIndex -eq 2) $false $true}}
 }
 function Get-TorchConfig {
 $pv=$pyVersion.Text.Trim()
-if($pv -notmatch '^3\.(11|12|13|14)(\.\d+)?$'){throw 'Укажите Python 3.11–3.14, например 3.13.12.'}
+if($pv -notmatch '^3\.(10|11|12|13|14|15)(\.\d+)?$'){throw 'Укажите Python 3.10–3.15, например 3.13.12.'}
 $abi='cp3'+$Matches[1]
 $cuda=$cudaChoice.Text.Trim().ToLowerInvariant()
-if($cuda -notmatch '^(cpu|cu[0-9]{3,4})$'){throw 'CUDA: укажите cu130, cu132, cpu или другой официальный индекс cuXXX.'}
+if($cuda -notmatch '^(cpu|cu[0-9]{2,4})$'){throw 'CUDA: укажите cu130, cu132, cpu или другой официальный индекс cuXXX.'}
 $manual=$torchChoice.SelectedIndex -eq 2
 $nightly=($torchChoice.SelectedIndex -eq 1) -or ($manual -and $torchChannel.SelectedIndex -eq 1)
 $channel=if($nightly){'nightly/'}else{''}
@@ -1438,37 +1439,48 @@ $script:versionListKey=''
 $torchVersion.Items.Clear();$torchVersion.Text=''
 Sync-TorchControls
 }
+function Get-OfficialTorchVersions([string]$pv,[string]$cuda,[bool]$nightly,[bool]$force=$false) {
+if($pv -notmatch '^3\.(10|11|12|13|14|15)(\.\d+)?$'){throw 'Укажите Python 3.10–3.15.'}
+$abi='cp3'+$Matches[1]
+if($cuda -notmatch '^(cpu|cu\d{2,4})$'){throw 'Некорректный индекс CUDA.'}
+$index='https://download.pytorch.org/whl/'+$(if($nightly){'nightly/'}else{''})+$cuda
+$key=$index+'|'+$abi
+if(-not $force -and $script:versionCache.ContainsKey($key)){return @($script:versionCache[$key])}
+Add-Type -AssemblyName System.Net.Http
+[Net.ServicePointManager]::SecurityProtocol=[Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+$client=New-Object Net.Http.HttpClient;$client.Timeout=[TimeSpan]::FromSeconds(25)
+$client.DefaultRequestHeaders.UserAgent.ParseAdd('ShaDar-AI-Installer/0.2.12')
+try{
+$url=$index+'/torch/'
+Log ('Индекс: '+$url+' | '+$abi+' | Windows x64')
+$task=$client.GetStringAsync($url)
+while(-not $task.IsCompleted){[Windows.Forms.Application]::DoEvents();Check-Cancel;[Threading.Thread]::Sleep(50)}
+Check-Cancel;$html=$task.GetAwaiter().GetResult()
+$versions=@(Get-WheelVersions $html $abi $nightly $cuda)
+$script:versionCache[$key]=$versions
+Log ('Найдено версий torch: '+$versions.Count)
+return $versions
+}finally{$client.Dispose()}
+}
 function Load-TorchVersions([bool]$force=$false) {
 $cfg=Get-TorchConfig
 if(-not $cfg.Manual){return}
 $old=$torchVersion.Text.Trim()
-if(-not $force -and $script:versionCache.ContainsKey($cfg.Key)){$versions=@($script:versionCache[$cfg.Key])}
-else{
-Add-Type -AssemblyName System.Net.Http
-[Net.ServicePointManager]::SecurityProtocol=[Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-$client=New-Object Net.Http.HttpClient
-$client.Timeout=[TimeSpan]::FromSeconds(25)
-$client.DefaultRequestHeaders.UserAgent.ParseAdd('ShaDar-ComfyUI-Manager/1.1.4')
-try{
-$url=$cfg.Index+'/torch/'
-Log ('Индекс: '+$url+' | '+$cfg.Abi+' | Windows x64')
-$task=$client.GetStringAsync($url)
-while(-not $task.IsCompleted){[Windows.Forms.Application]::DoEvents();Check-Cancel;[Threading.Thread]::Sleep(50)}
-Check-Cancel
-$html=$task.GetAwaiter().GetResult()
-$versions=@(Get-WheelVersions $html $cfg.Abi $cfg.Nightly $cfg.Cuda)
-$script:versionCache[$cfg.Key]=$versions
-}finally{$client.Dispose()}
-}
-$torchVersion.Items.Clear()
-foreach($v in $versions){[void]$torchVersion.Items.Add($v)}
+$versions=@(Get-OfficialTorchVersions $cfg.Python $cfg.Cuda $cfg.Nightly $force)
+$torchVersion.Items.Clear();foreach($v in $versions){[void]$torchVersion.Items.Add($v)}
 $script:versionListKey=$cfg.Key
-if($old -and $versions -contains $old){$torchVersion.Text=$old}
-elseif($versions.Count){$torchVersion.SelectedIndex=0}else{$torchVersion.Text=$old}
+if($old){$torchVersion.Text=$old}elseif($versions.Count){$torchVersion.SelectedIndex=0}
 $versionsHint.Text="Найдено версий torch: $($versions.Count). Совместимость остальных пакетов проверит uv."
-Log $versionsHint.Text
-if(-not $versions.Count){Log 'Нет подходящих wheel в этом индексе. Попробуйте другую CUDA, Python или канал.'}
-else{$script:ok++}
+if(-not $versions.Count){Log 'Нет подходящих wheel в этом индексе. Попробуйте другую CUDA, Python или канал.'}else{$script:ok++}
+}
+function Load-ForgeTorchVersions([bool]$force=$false) {
+if($forgeTorch.SelectedIndex -eq 0){return}
+$old=$forgeTorchVersion.Text.Trim();$nightly=$forgeTorch.SelectedIndex -eq 2
+Sync-CudaList $forgeCuda $nightly $force
+$versions=@(Get-OfficialTorchVersions $forgePy.Text.Trim() $forgeCuda.Text.Trim().ToLowerInvariant() $nightly $force)
+$forgeTorchVersion.Items.Clear();foreach($v in $versions){[void]$forgeTorchVersion.Items.Add($v)}
+$forgeTorchVersion.Text=$old
+if($versions.Count){Log 'Выберите версию в списке Forge или оставьте поле пустым для latest.';$script:ok++}else{Log 'Нет подходящих Windows x64 wheel для выбранных Python/CUDA.'}
 }
 function Resolve-TorchSelection([string]$uv,[string]$pv,[string]$index,[string]$pre,[string[]]$packages,[string]$cwd){
 $tmp=Join-Path ([IO.Path]::GetTempPath()) ('shadar-torch-'+[Guid]::NewGuid().ToString('N')+'.in')
@@ -1493,13 +1505,10 @@ function Get-TorchInstallArgs($cfg,[string]$py) {
 $pack=@('torch','torchvision','torchaudio')
 if($cfg.Manual){
 $v=$torchVersion.Text.Trim().ToLowerInvariant()
-if($v -notmatch '^\d+\.\d+\.\d+(?:\.dev\d+)?(?:\+(?:cpu|cu[0-9]{3,4}))?$'){throw 'Введите версию PyTorch, например 2.14.0 или 2.16.0.dev20261031+cu132.'}
+if($v -notmatch '^\d+\.\d+\.\d+(?:\.dev\d+)?(?:\+(?:cpu|cu[0-9]{2,4}))?$'){throw 'Введите версию PyTorch, например 2.14.0 или 2.16.0.dev20261031+cu132.'}
 if($cfg.Nightly -ne ($v -match '\.dev\d+')){throw 'Версия не соответствует выбранному каналу Stable/Nightly.'}
 if($v.Contains('+') -and ($v.Split('+')[1] -ne $cfg.Cuda)){throw 'Суффикс версии PyTorch не совпадает с выбранной CUDA/CPU.'}
-if($script:versionListKey -eq $cfg.Key -and $torchVersion.Items.Count -gt 0){
-$matching=@($torchVersion.Items | Where-Object {$_ -eq $v -or ($_ -split '\+')[0] -eq $v})
-if(-not $matching.Count){throw 'Этой версии нет в загруженном списке для выбранных Python/CUDA. Обновите список или измените настройки.'}
-}
+
 $pack[0]='torch=='+$v
 }
 $pre=if($cfg.Nightly){'allow'}else{'disallow'}
@@ -1800,8 +1809,8 @@ default {throw 'Не удалось надёжно определить ветк
 function Forge-TorchConfig {
 if($forgeTorch.SelectedIndex -eq 0){return $null} # Resolved from the selected checkout after clone.
 $cuda=$forgeCuda.Text.Trim().ToLowerInvariant();$v=$forgeTorchVersion.Text.Trim().ToLowerInvariant();$nightly=$forgeTorch.SelectedIndex -eq 2
-if($cuda -notmatch '^(cpu|cu[0-9]{3,4})$'){throw 'CUDA: укажите cuXXX или cpu.'}
-if($v -and ($v -notmatch '^\d+\.\d+\.\d+(?:\.dev\d+)?(?:\+(?:cpu|cu[0-9]{3,4}))?$' -or ($v.Contains('+') -and $v.Split('+')[1] -ne $cuda) -or ($nightly -ne ($v -match '\.dev\d+')))){throw 'Версия PyTorch не соответствует выбранному каналу или CUDA.'}
+if($cuda -notmatch '^(cpu|cu[0-9]{2,4})$'){throw 'CUDA: укажите cuXXX или cpu.'}
+if($v -and ($v -notmatch '^\d+\.\d+\.\d+(?:\.dev\d+)?(?:\+(?:cpu|cu[0-9]{2,4}))?$' -or ($v.Contains('+') -and $v.Split('+')[1] -ne $cuda) -or ($nightly -ne ($v -match '\.dev\d+')))){throw 'Версия PyTorch не соответствует выбранному каналу или CUDA.'}
 $channel=if($nightly){'nightly/'}else{''};$pre=if($nightly){'allow'}else{'disallow'};$pack=if($v){'torch=='+$v}else{'torch'}
 return @{Index=('https://download.pytorch.org/whl/'+$channel+$cuda);Pre=$pre;Torch=$pack;Cuda=$cuda}
 }
@@ -1809,11 +1818,11 @@ function Get-StockForgeTorch([string]$r){
 $file=Join-Path $r 'modules\launch_utils.py'
 if(-not [IO.File]::Exists($file)){throw 'Не найден launch_utils.py; штатный PyTorch не определён.'}
 $code=[IO.File]::ReadAllText($file)
-$index=[regex]::Match($code,'(?m)^\s*torch_index_url\s*=.*?https://download\.pytorch\.org/whl/(?:nightly/)?(cu\d{3,4}|cpu)')
+$index=[regex]::Match($code,'(?m)^\s*torch_index_url\s*=.*?https://download\.pytorch\.org/whl/(?:nightly/)?(cu\d{2,4}|cpu)')
 $line=[regex]::Match($code,'(?m)^\s*torch_command\s*=.*?pip install\s+torch==([^\s"'']+)\s+torchvision==([^\s"'']+)')
 if(-not $index.Success -or -not $line.Success){throw 'Не удалось прочитать штатные версии PyTorch из исходников выбранной версии Forge. Выберите Stable или Nightly вручную.'}
 $cuda=$index.Groups[1].Value;$tv=$line.Groups[1].Value;$vv=$line.Groups[2].Value
-if($tv -notmatch '^\d+\.\d+\.\d+(?:\.dev\d+)?(?:\+(?:cu\d{3,4}|cpu))?$' -or $vv -notmatch '^\d+\.\d+\.\d+(?:\.dev\d+)?(?:\+(?:cu\d{3,4}|cpu))?$'){throw 'Неподдерживаемый формат штатных версий PyTorch. Выберите канал вручную.'}
+if($tv -notmatch '^\d+\.\d+\.\d+(?:\.dev\d+)?(?:\+(?:cu\d{2,4}|cpu))?$' -or $vv -notmatch '^\d+\.\d+\.\d+(?:\.dev\d+)?(?:\+(?:cu\d{2,4}|cpu))?$'){throw 'Неподдерживаемый формат штатных версий PyTorch. Выберите канал вручную.'}
 $nightly=$tv -match '\.dev\d+';$channel=if($nightly){'nightly/'}else{''};$pre=if($nightly){'allow'}else{'disallow'}
 Log "Штатный PyTorch из исходников: torch $tv, torchvision $vv, $cuda. Устанавливает ShaDar."
 return @{Index=('https://download.pytorch.org/whl/'+$channel+$cuda);Pre=$pre;Torch=('torch=='+$tv);Vision=('torchvision=='+$vv);Cuda=$cuda;Stock=$true}
@@ -1859,7 +1868,7 @@ $r=Forge-Root;$cfg=Existing-ForgeProfile $r;$tc=Forge-TorchConfig
 if(-not (Ask "Продолжить установку $($cfg.Name) в $r?`nЗакройте Forge. Не удаляем репозиторий и не пересоздаём существующий venv. Штатный установщик может менять зависимости.$(if($tc){' Вы выбрали ручную установку PyTorch.'})")){return}
 if(-not (Ensure-Basics)){return};$existing=Get-ActiveEnvironment $r $false;$pins=@()
 if(-not $existing){
-$pv=$forgePy.Text.Trim();if($pv -notmatch '^3\.(10|11|12|13|14)(\.\d+)?$'){throw 'Укажите корректную версию Python.'}
+$pv=$forgePy.Text.Trim();if($pv -notmatch '^3\.(10|11|12|13|14|15)(\.\d+)?$'){throw 'Укажите корректную версию Python.'}
 if(Test-Path -LiteralPath (Join-Path $r 'venv')){throw 'Папка venv уже существует, но Python не найден. Не перезаписываю повреждённое окружение.'}
 $uv=Find-Exe 'uv';if(-not $tc){$tc=Get-StockForgeTorch $r};$pins=@(Resolve-TorchSelection $uv $pv $tc.Index $tc.Pre (Get-ForgeTorchPackages $tc) $r)
 [void](Run-External $uv @('--no-config','venv','--python',$pv,'--seed',(Join-Path $r 'venv')) $r)
@@ -1970,7 +1979,7 @@ Log 'Запуск Forge передан его собственному уста�
 }
 function New-Forge {
 $cfg=Forge-Profile;$pv=$forgePy.Text.Trim();$tc=Forge-TorchConfig
-if($pv -notmatch '^3\.(10|11|12|13|14)(\.\d+)?$'){throw 'Укажите версию Python, например 3.13.12.'}
+if($pv -notmatch '^3\.(10|11|12|13|14|15)(\.\d+)?$'){throw 'Укажите версию Python, например 3.13.12.'}
 if(-not (Ask "Подготовить $($cfg.Name) с Python $pv?`nForge установит зависимости штатным способом. Это отдельное окружение, не существующая сборка. $(if($tc){'Выбрана ручная установка PyTorch: '+$tc.Torch+' / '+$tc.Cuda}else{'PyTorch: версии автора, установит ShaDar.'})")){return}
 $dest=Select-Folder 'Выберите НОВУЮ пустую папку Forge' $forgePath.Text;if(-not $dest){return}
 if(@(Get-ChildItem -LiteralPath $dest -Force).Count){throw 'Папка должна быть пустой. Существующую сборку не перезаписываю.'}
@@ -2246,8 +2255,8 @@ Assert-PlainPath $old.Path
 }
 $default=switch($entry.Kind){'Forge Neo'{'3.13.12'};'Forge Classic'{'3.11'};'Forge Neo (torch)'{'3.13.12'};'Forge original'{'3.10.6'};default{$pyVersion.Text}}
 if($old){try{$v=Run-External $old.Python @('--version') $r -Quiet -AllowFailure;if($v.Code -eq 0 -and ($v.Out -join '') -match 'Python (3\.\d+\.\d+)'){$default=$Matches[1]}}catch{Check-Cancel;Log 'Версию прежнего Python определить не удалось; выберите версию вручную.'}}
-$pv=Show-MaintChoice 'Python для нового окружения' 'Выберите версию Python. uv при необходимости скачает интерпретатор. Существующее окружение не удаляется без подтверждения.' @('3.13.12','3.13','3.12','3.11','3.10','3.14') $true $default
-if(-not $pv){return};if($pv -notmatch '^3\.(10|11|12|13|14)(\.\d+)?$'){throw 'Неверная версия Python.'}
+$pv=Show-MaintChoice 'Python для нового окружения' 'Выберите версию Python. uv при необходимости скачает интерпретатор. Существующее окружение не удаляется без подтверждения.' @('3.13.12','3.13','3.12','3.11','3.10','3.14','3.15') $true $default
+if(-not $pv){return};if($pv -notmatch '^3\.(10|11|12|13|14|15)(\.\d+)?$'){throw 'Неверная версия Python.'}
 if($same){$name=$old.Name}else{
 $initial=if(Test-Path -LiteralPath (Join-Path $r 'venv')){'venv-'+(Get-Date -Format 'yyyyMMdd-HHmmss')}else{'venv'}
 $name=Show-MaintChoice 'Имя окружения' 'Допустимы venv, .venv и venv-*. Существующую папку не заменяем: для этого используйте пересоздание.' @('venv','.venv',$initial) $true $initial
@@ -2260,11 +2269,15 @@ if(-not $mode){return}
 $torchArgs=$null;$fc=$null;$cpu=$false
 if($mode -eq 'Подготовить окружение' -and -not $isComfy){$fc=Show-MaintChoice 'PyTorch для Forge' 'Штатный — версии из исходников Forge. PyTorch устанавливает ShaDar.' @('Штатный','Stable','Nightly');if(-not $fc){return}}
 if($mode -eq 'Подготовить окружение' -and ($isComfy -or $fc -in @('Stable','Nightly'))){
-$cuda=Show-MaintChoice 'Индекс PyTorch' 'Выберите CUDA или CPU для нового окружения. Версии пакетов предыдущего venv не изменятся.' @('cu130','cu132','cu128','cu126','cu121','cpu') $true $cudaChoice.Text
-if(-not $cuda){return};if($cuda -notmatch '^(cpu|cu\d{3,4})$'){throw 'Некорректный индекс CUDA.'};$cpu=$cuda -eq 'cpu'
-$channel=if($isComfy){Show-MaintChoice 'PyTorch' 'Stable либо Nightly. Можно указать точную версию torch следующим шагом.' @('Stable','Nightly')}else{$fc};if(-not $channel){return}
-$ver=Show-MaintChoice 'Версия PyTorch' 'Latest = последняя совместимая. Или введите точную версию, например 2.10.0+cu130.' @('Latest') $true 'Latest';if(-not $ver){return}
-$pack='torch';if($ver -ne 'Latest'){if($ver -notmatch '^\d+\.\d+\.\d+(?:\.dev\d+)?(?:\+(?:cpu|cu\d{3,4}))?$'){throw 'Неверная версия torch.'};$pack='torch=='+$ver}
+$channel=if($isComfy){Show-MaintChoice 'PyTorch' 'Stable либо Nightly. Выберите канал, затем CUDA и точную версию.' @('Stable','Nightly')}else{$fc};if(-not $channel){return}
+$nightly=$channel -eq 'Nightly'
+try{$cudaList=@(Get-ChannelCudaList $nightly $true)}catch{Check-Cancel;Log ('Не удалось обновить список CUDA: '+$_.Exception.Message);$cudaList=@(Get-ChannelCudaList $nightly)}
+$defaultCuda=if($cudaList -contains $cudaChoice.Text){$cudaChoice.Text}elseif($nightly -and $cudaList -contains 'cu132'){'cu132'}elseif($cudaList -contains 'cu130'){'cu130'}else{$cudaList[0]}
+$cuda=Show-MaintChoice 'Индекс PyTorch' 'Выберите CUDA или CPU для нового окружения. Версии пакетов предыдущего venv не изменятся.' $cudaList $true $defaultCuda
+if(-not $cuda){return};$cuda=$cuda.ToLowerInvariant();if($cuda -notmatch '^(cpu|cu\d{2,4})$'){throw 'Некорректный индекс CUDA.'};$cpu=$cuda -eq 'cpu'
+try{$versionList=@(Get-OfficialTorchVersions $pv $cuda $nightly $true)}catch{Check-Cancel;Log ('Не удалось загрузить версии PyTorch: '+$_.Exception.Message);$versionList=@()}
+$ver=Show-MaintChoice 'Версия PyTorch' 'Latest = последняя совместимая. Выберите версию из официального индекса или введите вручную.' (@('Latest')+@($versionList)) $true 'Latest';if(-not $ver){return}
+$pack='torch';if($ver -ne 'Latest'){if($ver -notmatch '^\d+\.\d+\.\d+(?:\.dev\d+)?(?:\+(?:cpu|cu\d{2,4}))?$'){throw 'Неверная версия torch.'};$pack='torch=='+$ver}
 $index='https://download.pytorch.org/whl/'+$(if($channel -eq 'Nightly'){'nightly/'}else{''})+$cuda
 $torchArgs=@('--no-config','pip','install','--python',(Join-Path $path 'Scripts\python.exe'),'--index-url',$index,'--prerelease',$(if($channel -eq 'Nightly'){'allow'}else{'disallow'}),'--no-build','--no-progress',$pack,'torchvision','torchaudio')
 }
@@ -2325,6 +2338,79 @@ Set-ActiveEnvironment $r $isComfy $new
 if($isComfy -and $cpu){Log 'Для CPU проверьте флаг --cpu в конструкторе аргументов.'}
 if($recreate -and -not $same -and $old -and -not $old.Portable -and (Ask 'Новое окружение активировано. Удалить старое окружение?')){Remove-MaintEnvironment $entry $old}
 }
+}
+# Explicit PyTorch switch: selected existing local venv, without recreation or activation.
+function Assert-MaintTorchIdle([string]$path){
+$prefix=$path.TrimEnd('\')+'\'
+$running=@(Get-CimInstance Win32_Process -ErrorAction Stop | Where-Object {($_.ExecutablePath -and $_.ExecutablePath.StartsWith($prefix,[StringComparison]::OrdinalIgnoreCase)) -or ($_.Name -match '^(pythonw?|uv)\.exe$' -and $_.CommandLine -and $_.CommandLine.IndexOf($prefix,[StringComparison]::OrdinalIgnoreCase) -ge 0)})
+if($running.Count){throw 'Окружение используется запущенными процессами. Закройте сборку и её Python/CMD.'}
+}
+function Change-MaintTorch($entry,$e){
+$r=Get-ModelRoot $entry
+$valid=Get-EnvironmentCandidates $r ($entry.Kind -eq 'ComfyUI') | Where-Object {$_.Python -ieq $e.Python} | Select-Object -First 1
+if(-not $valid -or $valid.Portable){throw 'Смена PyTorch доступна только для существующего venv, не для portable Python.'}
+$e=$valid;$path=$e.Path;$py=$e.Python
+Assert-PlainPath $path;Assert-PlainPath $py
+if(-not [IO.File]::Exists((Join-Path $path 'pyvenv.cfg'))){throw 'Не найден pyvenv.cfg. Установка отменена.'}
+Assert-MaintTorchIdle $path
+$uv=Find-Exe 'uv'
+$probe=Run-External $py @('-I','-c','import sys,struct,json; print(json.dumps({"version":".".join(map(str,sys.version_info[:3])),"prefix":sys.prefix,"base":sys.base_prefix,"bits":struct.calcsize("P")*8,"platform":sys.platform,"implementation":sys.implementation.name}))') $r -Quiet
+$info=($probe.Out -join "`n") | ConvertFrom-Json
+if([IO.Path]::GetFullPath([string]$info.prefix).TrimEnd('\') -ine [IO.Path]::GetFullPath($path).TrimEnd('\') -or $info.prefix -ieq $info.base -or $info.bits -ne 64 -or $info.platform -ne 'win32' -or $info.implementation -ne 'cpython'){throw 'Выбранный Python не является поддерживаемым локальным Windows x64 CPython venv.'}
+$pv=[string]$info.version
+if($pv -notmatch '^3\.(10|11|12|13|14|15)\.\d+$'){throw "Для Python $pv каталог версий не поддерживается."}
+$before=Get-Packages $py $r
+$old=@(foreach($n in @('torch','torchvision','torchaudio')){if($before.ContainsKey($n)){"$n = $($before[$n])"}else{"$n = не установлен"}})
+$oldTorch=[string]$before['torch']
+Log "Выбранное окружение: $path | Python $pv";foreach($line in $old){Log $line}
+$defaultChannel=if($oldTorch -match '\.dev\d+'){'Nightly'}else{'Stable'}
+$channel=Show-MaintChoice 'Смена PyTorch — канал' ("$path`nPython $pv | "+($old -join '; ')) @('Stable','Nightly') $false $defaultChannel
+if(-not $channel){return};$nightly=$channel -eq 'Nightly'
+try{$cudaList=@(Get-ChannelCudaList $nightly $true)}catch{Check-Cancel;Log ('Не удалось обновить список CUDA: '+$_.Exception.Message);$cudaList=@(Get-ChannelCudaList $nightly)}
+$currentCuda=if($oldTorch -match '\+(cu\d{2,4}|cpu)$'){$Matches[1]}else{''}
+$defaultCuda=if($currentCuda -and $cudaList -contains $currentCuda){$currentCuda}elseif($nightly -and $cudaList -contains 'cu132'){'cu132'}elseif($cudaList -contains 'cu130'){'cu130'}else{$cudaList[0]}
+$cuda=Show-MaintChoice 'Смена PyTorch — CUDA / CPU' "Python $pv. Выберите официальный индекс PyTorch. Python и папка venv не изменятся." $cudaList $true $defaultCuda
+if(-not $cuda){return};$cuda=$cuda.ToLowerInvariant();if($cuda -notmatch '^(cpu|cu\d{2,4})$'){throw 'Некорректный индекс CUDA.'}
+try{$versions=@(Get-OfficialTorchVersions $pv $cuda $nightly $true)}catch{Check-Cancel;Log ('Не удалось загрузить версии PyTorch: '+$_.Exception.Message);$versions=@()}
+$ver=Show-MaintChoice 'Смена PyTorch — версия' "Python $pv | $channel | $cuda. Latest — последняя совместимая версия. Можно выбрать более старую или ввести точную версию вручную." (@('Latest')+@($versions)) $true 'Latest'
+if(-not $ver){return};$ver=$ver.ToLowerInvariant()
+$pack='torch'
+if($ver -ne 'latest'){
+if($ver -notmatch '^\d+\.\d+\.\d+(?:\.dev\d+)?(?:\+(?:cpu|cu\d{2,4}))?$' -or ($ver.Contains('+') -and $ver.Split('+')[1] -ne $cuda) -or ($nightly -ne ($ver -match '\.dev\d+'))){throw 'Версия не соответствует выбранному каналу или CUDA.'}
+$pack='torch=='+$ver
+}
+$index='https://download.pytorch.org/whl/'+$(if($nightly){'nightly/'}else{''})+$cuda
+$pre=if($nightly){'allow'}else{'disallow'}
+$pins=@(Resolve-TorchSelection $uv $pv $index $pre @($pack,'torchvision','torchaudio') $r)
+$changed=$false;foreach($pin in $pins){$n,$v=$pin -split '==',2;if(-not $before.ContainsKey($n) -or $before[$n] -ne $v){$changed=$true}}
+if(-not $changed){Log 'Выбранные версии PyTorch уже установлены. Изменений нет.';return}
+# Do not uninstall first, recreate the environment, or upgrade unrelated packages globally.
+$installArgs=@('--no-config','pip','install','--python',$py,'--index-url',$index,'--prerelease',$pre,'--no-build','--no-progress','--color','never')+@($pins)
+Assert-MaintTorchIdle $path
+$plan=Run-External $uv ($installArgs+@('--dry-run')) $r -AllowFailure
+if($plan.Code -ne 0){throw 'Предварительная проверка установки в выбранное venv не прошла. Пакеты не изменены.'}
+$changes=@(@($plan.Out)+@($plan.Err) | Where-Object {$_ -match '^\s*[-+~]\s+[A-Za-z0-9_.-]+'})
+$preview=if($changes.Count){(@($changes | Select-Object -First 12) -join "`n")}else{'Смотрите полный план uv в журнале.'}
+if($changes.Count -gt 12){$preview+="`n... Остальные изменения в журнале."}
+if(-not (Ask "Сменить PyTorch в $path ?`nPython $pv`n`nСейчас:`n$($old -join "`n")`n`nБудет:`n$($pins -join "`n")`n`nПлан uv:`n$preview`n`nЗакройте сборку. Возможна несовместимость xformers, SageAttention и других ускорителей. Список старых пакетов будет сохранён, но автоматического отката нет. Продолжить?")){return}
+Check-Cancel;Assert-MaintTorchIdle $path
+# Record installed versions before any mutation (not a backup of wheels or the venv).
+$backup=Join-Path (Get-MaintenanceDir $r) ('pytorch-before-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'-'+[Guid]::NewGuid().ToString('N').Substring(0,8)+'.txt')
+$lines=@(('# Python '+$pv),('# Environment: '+$path),'# Installed versions only; not a full backup.')+@(foreach($n in ($before.Keys | Sort-Object)){"$n==$($before[$n])"})
+Write-MaintenanceText $backup ($lines -join "`r`n");Log "Список прежних пакетов: $backup"
+try{
+Check-Cancel
+[void](Run-External $uv $installArgs $r)
+Assert-TorchSelection $r $py $pins
+[void](Run-External $py @('-I','-c','import torch, torchvision, torchaudio; print("torch:",torch.__version__); print("torchvision:",torchvision.__version__); print("torchaudio:",torchaudio.__version__); print("CUDA runtime:",torch.version.cuda); print("CUDA available:",torch.cuda.is_available())') $r)
+[void](Run-External $uv @('--no-config','pip','check','--python',$py) $r)
+}catch{
+$script:unsafeChange=$true
+Log 'Смена PyTorch была начата; установка или проверка не завершилась успешно. Пакеты могли измениться. Проверьте журнал и сохранённый список прежних версий. Автоматического отката нет.'
+throw
+}
+Log 'PyTorch изменён и проверен. Папка venv, версия Python и активное окружение не изменены. Совместимость с генерацией и ускорителями проверяется отдельно.'
+$script:ok++
 }
 function Save-MaintPackages($entry,$e){
 $r=Get-ModelRoot $entry;$p=New-Object Windows.Forms.SaveFileDialog;$p.Filter='Список пакетов (*.txt)|*.txt';$p.FileName='requirements-'+$e.Name+'.txt';$p.OverwritePrompt=$true
@@ -2725,6 +2811,7 @@ $maintRollback.Add_Click({Run-Operation 'Откат ядра' {$e=Get-MaintEntry
 $maintPoint.Add_Click({Run-Operation 'Точка отката' {$e=Get-MaintEntry;Save-VersionPoint (Find-Exe 'git') (Get-ModelRoot $e) 'Ручная точка';$script:ok++;Refresh-MaintDetails} $false})
 $maintCreate.Add_Click({Run-Operation 'Создание окружения' {New-MaintEnvironment (Get-MaintEntry);Refresh-MaintDetails} $false})
 $maintRecreate.Add_Click({Run-Operation 'Пересоздание окружения' {try{New-MaintEnvironment (Get-MaintEntry) $true (Selected-MaintEnvironment)}finally{Refresh-MaintDetails}} $false})
+$maintTorch.Add_Click({Run-Operation 'Смена PyTorch в выбранном venv' {Change-MaintTorch (Get-MaintEntry) (Selected-MaintEnvironment)} $false})
 $maintActivate.Add_Click({Run-Operation 'Переключение окружения' {$e=Get-MaintEntry;$envInfo=Selected-MaintEnvironment;if(Ask "Закройте сборку. Выбрать $($envInfo.Python)? BAT и операции обслуживания будут использовать это окружение."){Set-ActiveEnvironment (Get-ModelRoot $e) ($e.Kind -eq 'ComfyUI') $envInfo;$script:ok++;Refresh-MaintDetails}} $false})
 $maintRemove.Add_Click({Run-Operation 'Удаление окружения' {Remove-MaintEnvironment (Get-MaintEntry) (Selected-MaintEnvironment);Refresh-MaintDetails} $false})
 $maintCheck.Add_Click({Run-Operation 'Проверка окружения' {$e=Get-MaintEntry;$r=Get-ModelRoot $e;$envInfo=Selected-MaintEnvironment;Inspect-Env $r $envInfo.Python;[void](Run-External (Find-Exe 'uv') @('--no-config','pip','check','--python',$envInfo.Python) $r);$script:ok++} $false})
@@ -2785,8 +2872,9 @@ $torchChannel.Add_SelectedIndexChanged({if(-not $script:busy){Sync-CudaList $cud
 $cudaChoice.Add_TextChanged({if(-not $script:syncCuda){Invalidate-TorchVersions}})
 $cudaChoice.Add_DropDown({if(-not $script:busy){$night=($torchChoice.SelectedIndex -eq 1) -or ($torchChoice.SelectedIndex -eq 2 -and $torchChannel.SelectedIndex -eq 1);$key=if($night){'nightly'}else{'stable'};if(-not $script:cudaIndexCache.ContainsKey($key)){Run-Operation 'Получение списка CUDA' {Sync-CudaList $cudaChoice $night $true;Invalidate-TorchVersions;$script:ok++} $false}}})
 $forgeTorch.Add_SelectedIndexChanged({if(-not $script:busy){Sync-ForgeTorchControls $true}})
-$forgeCudaRefresh.Add_Click({Run-Operation 'Получение списка CUDA Forge' {Sync-CudaList $forgeCuda ($forgeTorch.SelectedIndex -eq 2) $true;$script:ok++} $false})
-$forgeCuda.Add_TextChanged({if(-not $script:syncCuda){$forgeTorchVersion.Text=''}})
+$forgeCudaRefresh.Add_Click({Run-Operation 'Получение версий PyTorch Forge' {Load-ForgeTorchVersions $true} $false})
+$forgeCuda.Add_TextChanged({if(-not $script:syncCuda){$forgeTorchVersion.Items.Clear();$forgeTorchVersion.Text=''}})
+$forgePy.Add_TextChanged({$forgeTorchVersion.Items.Clear();$forgeTorchVersion.Text=''})
 Sync-ForgeTorchControls
 $pyVersion.Add_TextChanged({Invalidate-TorchVersions})
 $versionsRefresh.Add_Click({Run-Operation 'Получение версий PyTorch' {Sync-CudaList $cudaChoice ($torchChannel.SelectedIndex -eq 1) $true;Load-TorchVersions $true} $false})
@@ -2857,13 +2945,15 @@ foreach($drive in [IO.DriveInfo]::GetDrives()){if($drive.DriveType -eq 'Fixed' -
 if($rootBox.Items.Count){$rootBox.SelectedIndex=0;Refresh-Env}
 if($forgePath.Items.Count){$forgePath.SelectedIndex=0}
 $script:loadingLibrary=$false;Save-Library;Refresh-Library
+Log 'v0.2.12: смена PyTorch в существующем venv без пересоздания; официальный каталог, dry-run, список прежних пакетов и проверка.'
+Log 'v0.2.11: защита только PyTorch; общий официальный каталог Stable/Nightly для ComfyUI, Forge и новых venv.'
 Log 'v0.2.10: галочка NO_PROXY в настройках BAT Forge; выбор сохраняется и не меняется при запуске.'
 Log 'v0.2.9: проверка uv по исходникам установленной сборки; добавлена экспериментальная ветка torch.'
 Log 'v0.2.6: обычный venv и .venv, пересоздание на прежнем месте с резервной копией, штатный PyTorch при подготовке venv.'
 Log 'Обслуживание, новая установка и BAT запуска разделены. PyTorch: Latest stable / Latest nightly / конкретная версия.'
 Log 'Manager и Crystools устанавливаются через Git в custom_nodes. Галочки действуют также для кнопки доустановки. Встроенный Manager не включается автоматически.'
 Log 'Новые установки проверяют Git, uv и VC++ Runtime; при отсутствии предлагают WinGet. Build Tools и CUDA Toolkit — отдельно.'
-Log 'Защита: точные версии + dry-run + проверка после установки. Сборка исходников по умолчанию отключена.'
+Log 'Защита только PyTorch: torch, torchvision, torchaudio. Остальные пакеты — по requirements.txt; dry-run и проверка сохранены.'
 Log 'Git: безопасное fast-forward обновление даже при локальных правках; при конфликте Git остановится.'
 Log 'Git: проверка доступа перед клонированием, прогресс и тайм-аут при отсутствии вывода. Настройки Git не изменяются.'
 Log 'Остановка не откатывает изменения, уже сделанные Git или uv. Перед обслуживанием закройте ComfyUI.'

@@ -6,13 +6,13 @@
 
 ShaDar AI Installer is a portable Windows GUI for installing and maintaining ComfyUI, Forge Neo, Forge Classic and the original Forge. It automates ordinary Git and Python environment operations instead of distributing a custom fork or a proprietary runtime. Your installations remain usable independently of the manager.
 
-**Current version: 0.2.10 Preview.** The current GUI is in Russian. Not every installation, upgrade or recovery combination has been tested on real hardware.
+**Current version: 0.2.12 Preview.** The current GUI is in Russian. Not every installation, upgrade or recovery combination has been tested on real hardware.
 
 ## Features
 
-- **Install:** clone the original project repositories into a new, empty folder; choose the core revision and Python version; prepare PyTorch using the official wheel indexes. Stable, Nightly, CUDA and CPU options are available subject to compatible wheels and drivers. Forge can use its own declared PyTorch requirements.
-- **Maintain:** find existing installations, update Git code, install or update custom nodes and extensions, check environments and install requirements with protected package version checks.
-- **Manage Python environments:** create `venv`, `.venv` or `venv-*`; prepare packages or create an empty environment; switch the active environment; recreate a local environment under its original name with a backup and attempted recovery on failure.
+- **Install:** clone the original project repositories into a new, empty folder; choose the core revision and Python version; prepare PyTorch using the official wheel indexes. Stable, Nightly, CUDA and CPU options are available subject to compatible wheels and drivers. Compatible Windows x64 torch versions can be fetched from the official PyTorch indexes for ComfyUI, Forge and environment maintenance. Forge can use its own declared PyTorch requirements.
+- **Maintain:** find existing installations, update Git code, install or update custom nodes and extensions, check environments and install requirements with version protection limited to torch, torchvision and torchaudio.
+- **Manage Python environments:** create `venv`, `.venv` or `venv-*`; prepare packages or create an empty environment; switch the active environment; change PyTorch in an existing environment without recreating it (confirmation, dry-run and saved previous versions; no automatic rollback); recreate a local environment under its original name with a backup and attempted recovery on failure.
 - **Versions and settings:** select tags or commits, save rollback points, export package lists, archive, merge or restore supported settings, and transfer selected settings between compatible installations. These are not full installation or model backups.
 - **Models:** share model directories using filesystem links or import existing links. Models are not bundled.
 - **Forge experimental:** supports the `torch` branch; use upstream-compatible PyTorch/CUDA wheels and drivers.
@@ -22,7 +22,7 @@ ShaDar AI Installer is a portable Windows GUI for installing and maintaining Com
 
 ## Getting started
 
-1. Download `ShaDar_AI_Installer_v0.2.10.bat` from Releases (or directly from this repository).
+1. Download `ShaDar_AI_Installer_v0.2.12.bat` from Releases (or directly from this repository).
 2. Save it to a local folder and double-click it. The BAT contains the PowerShell/WinForms GUI; no separate EXE wrapper is needed.
 3. Select ComfyUI or Forge. For a new installation, choose a new empty directory. For an existing installation, select or scan for its folder.
 4. Review the selected versions and the confirmation dialog. Close the target application before maintenance.
@@ -50,6 +50,6 @@ Upstream projects: [ComfyUI](https://github.com/Comfy-Org/ComfyUI), [Forge Neo /
 
 ## Development and license
 
-The BAT is the complete source. Run `ShaDar_AI_Installer_v0.2.10.bat --check` from a Windows command prompt for a PowerShell syntax check (not a functional installation test).
+The BAT is the complete source. Run `ShaDar_AI_Installer_v0.2.12.bat --check` from a Windows command prompt for a PowerShell syntax check (not a functional installation test).
 
 Released under the MIT license. Third-party projects, models and dependencies retain their own licenses. This is an independent community project, not an official installer for any upstream project.

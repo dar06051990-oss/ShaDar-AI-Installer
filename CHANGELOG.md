@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.2.12 — Preview
+
+- Change PyTorch in an existing selected virtual environment without recreating it; confirm changes, dry-run dependency resolution and record previous package versions. No automatic rollback.
+- Protect only torch, torchvision and torchaudio during routine requirements maintenance.
+
+## v0.2.11
+
+- Share official PyTorch Stable/Nightly wheel version lookup across ComfyUI, Forge and virtual environment preparation.
+- Allow manual version selection subject to compatible wheels and dependency resolution.
+
 ## v0.2.10 — Preview
 
 - Add a selectable localhost proxy bypass (`NO_PROXY`) to Forge launcher settings and the argument editor. Preserve existing proxy exclusions, import the choice from existing BAT files, and respect it at launch.
