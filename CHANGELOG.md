@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.2.16 — Preview
+
+- Read legacy `PresetArch` enum members and new `presets/builtin.json` architecture lists; retain literal argparse choices where available.
+- Scan built-in Forge extension `preload.py` declarations and show diagnostics when preset choices are unavailable.
+- Add a checkbox picker for hidden architectures, validate selections, generate space-separated `--disable-preset` values and preserve existing launcher choices, including explicit `--listen`.
+- Add Forge settings migration from `PY313` to `PRESET+TORCH215` without automatic archives. Preserve existing overrides, legacy keys and `ui-config.json`; extension-specific presets may require separate adaptation.
+
 ## v0.2.12 — Preview
 
 - Change PyTorch in an existing selected virtual environment without recreating it; confirm changes, dry-run dependency resolution and record previous package versions. No automatic rollback.
