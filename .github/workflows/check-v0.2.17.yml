@@ -1,0 +1,20 @@
+name: Check v0.2.17 migration
+on:
+  push:
+    branches: ['test/migration-v0.2.17']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: PowerShell syntax
+        shell: cmd
+        run: ShaDar_AI_Installer_v0.2.17.bat --check
+      - name: Test embedded migration
+        run: python -m unittest discover -s tests -p test_forge_migration.py -v
