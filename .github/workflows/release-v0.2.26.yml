@@ -1,0 +1,55 @@
+name: Publish ShaDar AI Installer v0.2.26 Preview
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release-v0.2.26.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-v0.2.26
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_COMMIT: 498321eec18c77c3ddfe995d6626af07e0f1f9a8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 498321eec18c77c3ddfe995d6626af07e0f1f9a8
+      - name: Check installer syntax
+        shell: cmd
+        run: call ShaDar_AI_Installer_v0.2.26.bat --check
+      - name: Verify BAT checksum
+        shell: pwsh
+        run: |
+          $expected = (Get-Content SHA256SUMS.txt -Raw).Trim().Split(' ')[0]
+          $actual = (Get-FileHash 'ShaDar_AI_Installer_v0.2.26.bat' -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($expected -ne $actual) { throw 'BAT checksum mismatch' }
+      - name: Verify no automatic backup paths
+        shell: pwsh
+        run: |
+          $source = Get-Content 'ShaDar_AI_Installer_v0.2.26.bat' -Raw
+          if ($source.Contains('.shadar-venv-backups') -or $source.Contains('pytorch-before-') -or $source.Contains('backup = stage.parent /')) { throw 'Automatic backup code remains' }
+      - name: Publish preview
+        shell: pwsh
+        run: |
+          $tag = 'v0.2.26'
+          gh release view $tag --json url 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host 'Release already exists; no assets or metadata overwritten.'
+            exit 0
+          }
+          gh release create $tag ShaDar_AI_Installer_v0.2.26.bat SHA256SUMS.txt --target $env:RELEASE_COMMIT --title 'ShaDar AI Installer v0.2.26 Preview' --notes-file RELEASE_NOTES.md --prerelease
+          if ($LASTEXITCODE -ne 0) { throw 'Release creation failed' }
+          gh release view $tag --json url,isPrerelease,assets
+          if ($LASTEXITCODE -ne 0) { throw 'Release verification failed' }
