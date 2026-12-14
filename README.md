@@ -2,17 +2,17 @@
 
 **Standard installations. Easier management. No installer lock-in.**
 
-[Русский README](README_RU.md) · [Download v0.2.25 BAT](ShaDar_AI_Installer_v0.2.25.bat) · [Previous releases](https://github.com/dar06051990-oss/ShaDar-AI-Installer/releases)
+[Русский README](README_RU.md) · [Download v0.2.26 BAT](ShaDar_AI_Installer_v0.2.26.bat) · [Previous releases](https://github.com/dar06051990-oss/ShaDar-AI-Installer/releases)
 
 ShaDar AI Installer is a portable Windows GUI for installing and maintaining ComfyUI, Forge Neo, Forge Classic and the original Forge. It automates ordinary Git and Python environment operations instead of distributing a custom fork or a proprietary runtime. Your installations remain usable independently of the manager.
 
-**Current version: 0.2.25 Preview.** The current GUI is in Russian. Not every installation, upgrade or recovery combination has been tested on real hardware.
+**Current version: 0.2.26 Preview.** In-place venv recreation and component replacement delete the previous directory after confirmation, without automatic backups. Package lists and settings ZIPs are exported manually. The current GUI is in Russian. Not every installation, upgrade or recovery combination has been tested on real hardware.
 
 ## Features
 
 - **Install:** clone the original project repositories into a new, empty folder; choose the core revision and Python version; prepare PyTorch using the official wheel indexes. Stable, Nightly, CUDA and CPU options are available subject to compatible wheels and drivers. Compatible Windows x64 torch versions can be fetched from the official PyTorch indexes for ComfyUI, Forge and environment maintenance. Forge can use its own declared PyTorch requirements.
 - **Maintain:** find existing installations, update Git code, install or update custom nodes and extensions, install requirements with protection limited to torch, torchvision and torchaudio, or explicitly select full Forge dependency maintenance including PyTorch.
-- **Manage Python environments:** create `venv`, `.venv` or `venv-*`; prepare packages or create an empty environment; switch the active environment; change PyTorch in an existing environment without recreating it (confirmation, dry-run and saved previous versions; no automatic rollback); recreate a local environment under its original name with a backup and attempted recovery on failure.
+- **Manage Python environments:** create `venv`, `.venv` or `venv-*`; prepare packages or create an empty environment; switch the active environment; change PyTorch in an existing environment without recreating it (confirmation, dry-run and no automatic backup or rollback); recreate a local environment under its original name without an automatic backup or rollback.
 - **Versions and settings:** select tags or commits, save rollback points, export package lists, archive, merge or restore supported settings. These are not full installation or model backups.
 - **Forge settings migration:** in installation maintenance, adapt current settings or transfer recognized core settings from another Forge installation. Supports migration in both directions between `PY313` and `PRESET+TORCH215`, retaining newer preset files on rollback. No automatic archive is created. Close Forge first; unknown version transitions are not treated as successful. Extension settings are not migrated.
 - **Transfer extensions and custom nodes:** choose individual components; copy the installed version or clone a fresh Git version when available. Recognized Forge extension settings can optionally be transferred; core settings remain separate.
@@ -26,7 +26,7 @@ ShaDar AI Installer is a portable Windows GUI for installing and maintaining Com
 
 ## Getting started
 
-1. Download `ShaDar_AI_Installer_v0.2.25.bat` [directly from this repository](ShaDar_AI_Installer_v0.2.25.bat).
+1. Download `ShaDar_AI_Installer_v0.2.26.bat` [directly from this repository](ShaDar_AI_Installer_v0.2.26.bat).
 2. Save it to a local folder and double-click it. The BAT contains the PowerShell/WinForms GUI; no separate EXE wrapper is needed.
 3. Select ComfyUI or Forge. For a new installation, choose a new empty directory. For an existing installation, select or scan for its folder.
 4. Review the selected versions and the confirmation dialog. Close the target application before maintenance.
@@ -54,6 +54,6 @@ Upstream projects: [ComfyUI](https://github.com/Comfy-Org/ComfyUI), [Forge Neo /
 
 ## Development and license
 
-The BAT is the complete source. Run `ShaDar_AI_Installer_v0.2.25.bat --check` from a Windows command prompt for a PowerShell syntax check (not a functional installation test).
+The BAT is the complete source. Run `ShaDar_AI_Installer_v0.2.26.bat --check` from a Windows command prompt for a PowerShell syntax check (not a functional installation test).
 
 Released under the MIT license. Third-party projects, models and dependencies retain their own licenses. This is an independent community project, not an official installer for any upstream project.
