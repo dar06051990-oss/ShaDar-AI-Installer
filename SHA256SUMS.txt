@@ -1,1 +1,1 @@
-b80a034e3b3cf2e088ca6944474acbae2d582efecab1da7b03ab2bd88337bfa8  ShaDar_AI_Installer_v0.2.25.bat
+a4c7d53d975e0a7c0fcc638ade9ef41c15bb9bff7277ab13cea61dfab28e3d2d  ShaDar_AI_Installer_v0.2.26.bat
