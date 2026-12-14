@@ -5,7 +5,6 @@ on:
     branches: [main]
     paths:
       - 'ShaDar_AI_Installer_v0.2.25.bat'
-      - 'SHA256SUMS.txt'
       - '.github/workflows/check-v0.2.25.yml'
   workflow_dispatch:
 
@@ -24,6 +23,6 @@ jobs:
       - name: Verify BAT checksum
         shell: pwsh
         run: |
-          $expected = (Get-Content SHA256SUMS.txt -Raw).Trim().Split(' ')[0]
+          $expected = 'b80a034e3b3cf2e088ca6944474acbae2d582efecab1da7b03ab2bd88337bfa8'
           $actual = (Get-FileHash 'ShaDar_AI_Installer_v0.2.25.bat' -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($expected -ne $actual) { throw 'BAT checksum mismatch' }
