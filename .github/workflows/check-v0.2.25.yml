@@ -1,0 +1,29 @@
+name: Check ShaDar AI Installer v0.2.25
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ShaDar_AI_Installer_v0.2.25.bat'
+      - 'SHA256SUMS.txt'
+      - '.github/workflows/check-v0.2.25.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check installer syntax
+        shell: cmd
+        run: call ShaDar_AI_Installer_v0.2.25.bat --check
+      - name: Verify BAT checksum
+        shell: pwsh
+        run: |
+          $expected = (Get-Content SHA256SUMS.txt -Raw).Trim().Split(' ')[0]
+          $actual = (Get-FileHash 'ShaDar_AI_Installer_v0.2.25.bat' -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($expected -ne $actual) { throw 'BAT checksum mismatch' }

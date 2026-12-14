@@ -1,16 +1,20 @@
-# ShaDar AI Installer v0.2.16 Preview
+# ShaDar AI Installer v0.2.25 Preview
 
-## New features since v0.2.12
+## Changes since v0.2.16
 
-- Migrate legacy Forge Neo settings (`PY313` → `PRESET+TORCH215`) from installation maintenance. Preserve old keys, existing new overrides and interface settings. No automatic archive. Close Forge before migration.
-- Forge → Arguments → Hide presets: checkbox selection, space-separated `--disable-preset` values, restore all presets, and prevent disabling all detected architectures.
-- Detect old `PresetArch` and new `presets/builtin.json` formats, as well as arguments registered through built-in extension preloads. Unsupported versions display an inactive control.
-- Preserve existing launcher flags when switching installations and allow explicit `--listen` in the Forge argument editor.
+- Add independent per-installation Forge launcher choices for editing arguments and running Forge: native `webui-user.bat` by default, or `Start-ShaDar-Forge.bat`. Preserve the native BAT's other commands and encoding; reject unsupported argument formats. ComfyUI launch behavior is unchanged.
+- Support two-way settings migration between `PY313` and `PRESET+TORCH215`, including migration of core settings from another Forge installation. Preserve extension settings and new preset files on rollback; report unknown transitions rather than claiming success.
+- Separate extension and custom-node transfer from core settings migration. Select components and copy the existing version or clone a fresh version from Git where available; optionally transfer recognized Forge extension settings.
+- Refresh the installation list, remove missing installations on accessible drives and retain records on offline drives; exclude Unsloth's internal copies.
+- Add selective uv, pip, Triton, PyTorch, CUDA and shader cache cleanup, show sizes and disk-space changes, and count locked files separately. Display familiar KB/MB/GB/TB units (base 1024). Model caches are excluded.
+- Offer standard Forge core dependency maintenance with PyTorch protection or full maintenance including explicit PyTorch selection. Simplify the maintenance buttons and remove the standalone environment-check buttons.
 
 ## Новое
 
-- Миграция настроек Forge Neo из старой системы пресетов в новую без обязательного архивирования.
-- Выбор скрываемых пресетов через галочки в редакторе аргументов Forge, поддержка старых и новых форматов списка.
-- Корректное формирование `--disable-preset sd lumina wan` и сохранение аргументов запуска.
+- Независимый выбор BAT запуска и редактора аргументов Forge; родной BAT по умолчанию.
+- Миграция настроек ядра в обе стороны и перенос из другой сборки.
+- Перенос расширений и кастомных нод: копирование или Git.
+- Очистка кэшей с выбором, размерами и итогом освобождения места.
+- Стандартное или полное обновление зависимостей Forge, упрощённые кнопки, актуализация списка сборок.
 
-Download and run the BAT on Windows. The GUI is in Russian. This is an unsigned development preview; not every installation scenario has been tested. Legacy preset discovery has been tested in software and the final picker has been checked by the project owner. Full GPU/installation compatibility is not guaranteed.
+This is an unsigned development preview. The exact BAT is the version approved for repository publication by the project owner. Not every Windows installation or GPU configuration has been tested. Close target applications before maintenance and back up important settings.
