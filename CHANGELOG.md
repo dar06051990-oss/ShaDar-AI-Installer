@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.2.26 — Preview
+
+- Recreate local venvs in place without saving the old environment. The existing confirmation, path/process safety checks and PyTorch selection remain. No automatic rollback.
+- Replacing extensions/custom nodes no longer retains the previous component folder. The source is staged before the confirmed replacement. Export package lists and settings archives manually; PyTorch changes record previous versions only in the normal log.
+
+
 ## v0.2.25 — Preview
 
 - Add independent per-installation Forge launcher choices for editing arguments and running Forge: native `webui-user.bat` by default, or `Start-ShaDar-Forge.bat`. Preserve the native BAT's other commands and encoding; reject unsupported argument formats. ComfyUI launch behavior is unchanged.
