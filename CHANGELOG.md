@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.2.27 — Preview
+
+- Add a uv/pip choice for new ComfyUI and Forge installations and Forge setup continuation; uv still provisions environments and resolves wheel versions.
+- Original Forge offers optional OpenAI CLIP installation before choosing the package manager. Detect an existing working CLIP, defer native setup when skipped, and retry via Continue installation. Fall back to official sources pinned to the original CLIP commit.
+- Fix pip constraint paths containing spaces, native BAT argument parsing (ignore commented examples), and PyTorch wheel selection and dependency checks.
+- Preserve PyTorch protection during routine dependency maintenance. Native launchers remain unchanged.
+
 ## v0.2.26 — Preview
 
 - Recreate local venvs in place without saving the old environment. The existing confirmation, path/process safety checks and PyTorch selection remain. No automatic rollback.
