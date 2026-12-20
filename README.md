@@ -2,11 +2,13 @@
 
 **Standard installations. Easier management. No installer lock-in.**
 
-[Краткая инструкция на русском](#краткая-инструкция-на-русском) · [Русский README](README_RU.md) · [Download v0.2.29 BAT](ShaDar_AI_Installer_v0.2.29.bat) · [Previous releases](https://github.com/dar06051990-oss/ShaDar-AI-Installer/releases)
+[Краткая инструкция на русском](#краткая-инструкция-на-русском) · [Русский README](README_RU.md) · [Download v0.2.30 BAT](ShaDar_AI_Installer_v0.2.30.bat) · [Previous releases](https://github.com/dar06051990-oss/ShaDar-AI-Installer/releases)
 
 ShaDar AI Installer is a portable Windows GUI for installing and maintaining ComfyUI, Forge Neo, Forge Classic and the original Forge. It automates ordinary Git and Python environment operations instead of distributing a custom fork or a proprietary runtime. Your installations remain usable independently of the manager.
 
-**Current version: 0.2.29 Preview.** In-place venv recreation and component replacement delete the previous directory after confirmation, without automatic backups. Package lists and settings ZIPs are exported manually. The current GUI is in Russian. Not every installation, upgrade or recovery combination has been tested on real hardware.
+**Current version: 0.2.30 Preview.** In-place venv recreation and component replacement delete the previous directory after confirmation, without automatic backups. Package lists and settings ZIPs are exported manually. The current GUI is in Russian. Not every installation, upgrade or recovery combination has been tested on real hardware.
+
+**Changes in v0.2.30:** Settings ZIP archives now include native Forge BAT arguments separately from the ShaDar launcher, and `presets/overrides.json` and `presets/user.json`. The built-in `presets/builtin.json` is not overwritten.
 
 **Changes in v0.2.29:** Fixed PyTorch version resolution by restoring the v0.2.26 behavior (no forced exact torchaudio version derived from torch). The NO_PROXY checkbox now edits the native Forge `webui-user.bat` as well as the ShaDar launcher. Native BAT edits preserve other arguments and ordinary proxy exceptions; complex custom proxy commands are left for manual editing.
 
@@ -30,7 +32,7 @@ ShaDar AI Installer is a portable Windows GUI for installing and maintaining Com
 
 ## Getting started
 
-1. Download `ShaDar_AI_Installer_v0.2.29.bat` [directly from this repository](ShaDar_AI_Installer_v0.2.29.bat).
+1. Download `ShaDar_AI_Installer_v0.2.30.bat` [directly from this repository](ShaDar_AI_Installer_v0.2.30.bat).
 2. Save it to a local folder and double-click it. The BAT contains the PowerShell/WinForms GUI; no separate EXE wrapper is needed.
 3. Select ComfyUI or Forge. For a new installation, choose a new empty directory. For an existing installation, select or scan for its folder.
 4. Review the selected versions and the confirmation dialog. Close the target application before maintenance.
@@ -110,6 +112,6 @@ Upstream projects: [ComfyUI](https://github.com/Comfy-Org/ComfyUI), [Forge Neo /
 
 ## Development and license
 
-The BAT is the complete source. Run `ShaDar_AI_Installer_v0.2.29.bat --check` from a Windows command prompt for a PowerShell syntax check (not a functional installation test).
+The BAT is the complete source. Run `ShaDar_AI_Installer_v0.2.30.bat --check` from a Windows command prompt for a PowerShell syntax check (not a functional installation test).
 
 Released under the MIT license. Third-party projects, models and dependencies retain their own licenses. This is an independent community project, not an official installer for any upstream project.
