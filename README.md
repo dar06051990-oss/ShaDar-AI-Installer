@@ -2,11 +2,13 @@
 
 **Standard installations. Easier management. No installer lock-in.**
 
-[Краткая инструкция на русском](#краткая-инструкция-на-русском) · [Русский README](README_RU.md) · [Download v0.2.30 BAT](ShaDar_AI_Installer_v0.2.30.bat) · [Previous releases](https://github.com/dar06051990-oss/ShaDar-AI-Installer/releases)
+[Краткая инструкция на русском](#краткая-инструкция-на-русском) · [Русский README](README_RU.md) · [Download v0.2.31 BAT](ShaDar_AI_Installer_v0.2.31.bat) · [Previous releases](https://github.com/dar06051990-oss/ShaDar-AI-Installer/releases)
 
 ShaDar AI Installer is a portable Windows GUI for installing and maintaining ComfyUI, Forge Neo, Forge Classic and the original Forge. It automates ordinary Git and Python environment operations instead of distributing a custom fork or a proprietary runtime. Your installations remain usable independently of the manager.
 
-**Current version: 0.2.30 Preview.** In-place venv recreation and component replacement delete the previous directory after confirmation, without automatic backups. Package lists and settings ZIPs are exported manually. The current GUI is in Russian. Not every installation, upgrade or recovery combination has been tested on real hardware.
+**Current version: 0.2.31 Preview.** In-place venv recreation and component replacement delete the previous directory after confirmation, without automatic backups. Package lists and settings ZIPs are exported manually. The current GUI is in Russian. Not every installation, upgrade or recovery combination has been tested on real hardware.
+
+**Changes in v0.2.31:** Optional Forge slider-bound migration reads static core slider declarations from the selected installation. Review and select changes to `minimum`, `maximum` and `step`; saved values and visibility are preserved. The bounds-only mode does not modify `config.json`, presets or extension entries.
 
 **Changes in v0.2.30:** Settings ZIP archives now include native Forge BAT arguments separately from the ShaDar launcher, and `presets/overrides.json` and `presets/user.json`. The built-in `presets/builtin.json` is not overwritten.
 
@@ -21,6 +23,7 @@ ShaDar AI Installer is a portable Windows GUI for installing and maintaining Com
 - **Manage Python environments:** create `venv`, `.venv` or `venv-*`; prepare packages or create an empty environment; switch the active environment; change PyTorch in an existing environment without recreating it (confirmation, dry-run and no automatic backup or rollback); recreate a local environment under its original name without an automatic backup or rollback.
 - **Versions and settings:** select tags or commits, save rollback points, export package lists, archive, merge or restore supported settings. These are not full installation or model backups.
 - **Forge settings migration:** in installation maintenance, adapt current settings or transfer recognized core settings from another Forge installation. Supports migration in both directions between `PY313` and `PRESET+TORCH215`, retaining newer preset files on rollback. No automatic archive is created. Close Forge first; unknown version transitions are not treated as successful. Extension settings are not migrated.
+- **Forge slider bounds:** optional refresh of statically identifiable core sliders with per-slider selection, preview and conflict checks. Dynamic/ambiguous declarations and incompatible saved values are skipped.
 - **Transfer extensions and custom nodes:** choose individual components; copy the installed version or clone a fresh Git version when available. Recognized Forge extension settings can optionally be transferred; core settings remain separate.
 - **Hide Forge presets:** open Forge → Arguments → Hide presets; select architectures using checkboxes. Supported older versions use `PresetArch` and newer versions use `presets/builtin.json`. The launcher uses space-separated values (for example `--disable-preset sd lumina wan`). Models and settings are not deleted.
 - **Models:** share model directories using filesystem links or import existing links. Models are not bundled.
@@ -32,7 +35,7 @@ ShaDar AI Installer is a portable Windows GUI for installing and maintaining Com
 
 ## Getting started
 
-1. Download `ShaDar_AI_Installer_v0.2.30.bat` [directly from this repository](ShaDar_AI_Installer_v0.2.30.bat).
+1. Download `ShaDar_AI_Installer_v0.2.31.bat` [directly from this repository](ShaDar_AI_Installer_v0.2.31.bat).
 2. Save it to a local folder and double-click it. The BAT contains the PowerShell/WinForms GUI; no separate EXE wrapper is needed.
 3. Select ComfyUI or Forge. For a new installation, choose a new empty directory. For an existing installation, select or scan for its folder.
 4. Review the selected versions and the confirmation dialog. Close the target application before maintenance.
@@ -66,6 +69,7 @@ ShaDar AI Installer is a portable Windows GUI for installing and maintaining Com
 
 - **Перенести настройки из другого Forge** — выберите исходную сборку и подтвердите предложенные изменения. Переносятся распознанные совместимые настройки ядра, интерфейса и пресетов; расширения не переустанавливаются.
 - **Адаптировать текущие настройки** — после обновления Forge закройте его, выберите обновлённую сборку в «Управление сборкой», нажмите «Миграция настроек Forge» → «Адаптировать текущие настройки» и подтвердите предложенные изменения. Поддерживаются переходы между форматами `PY313` и `PRESET+TORCH215`. Создавать или восстанавливать ZIP не требуется.
+- **Актуализировать только ограничения интерфейса** — обновляются только существующие `minimum`, `maximum` и `step` однозначно распознанных основных ползунков в `ui-config.json`. Снимите отметки с ползунков, диапазоны которых меняли вручную. Сохранённые значения и видимость, `config.json`, пресеты и настройки расширений остаются без изменений. Если новый диапазон конфликтует с сохранённым значением, ползунок пропускается. Эту функцию также можно включить при адаптации или переносе настроек.
 
 Миграция работает со стандартным расположением настроек. Неподдерживаемые параметры могут быть пропущены. Перед операцией закройте Forge и проверьте журнал изменений.
 
@@ -112,6 +116,6 @@ Upstream projects: [ComfyUI](https://github.com/Comfy-Org/ComfyUI), [Forge Neo /
 
 ## Development and license
 
-The BAT is the complete source. Run `ShaDar_AI_Installer_v0.2.30.bat --check` from a Windows command prompt for a PowerShell syntax check (not a functional installation test).
+The BAT is the complete source. Run `ShaDar_AI_Installer_v0.2.31.bat --check` from a Windows command prompt for a PowerShell syntax check (not a functional installation test).
 
 Released under the MIT license. Third-party projects, models and dependencies retain their own licenses. This is an independent community project, not an official installer for any upstream project.

@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.2.31 — Preview
+
+- Add optional core Forge slider metadata migration from the selected version's static source declarations, without importing Forge or extensions.
+- Preview and select individual sliders. Update only existing `minimum`, `maximum` and `step` entries; skip ambiguous declarations and conflicts with saved values.
+- Add a bounds-only mode that leaves `config.json`, presets, saved values, visibility and extension entries unchanged. The refresh is also opt-in during normal settings migration.
+
+## v0.2.30 — Preview
+
+- Include native Forge BAT arguments and user/override presets in settings ZIPs; preserve built-in presets.
+
+## v0.2.29 — Preview
+
+- Restore PyTorch version resolution without forcing an exact torchaudio match to torch; extend NO_PROXY editing to the native Forge BAT.
+
 ## v0.2.27 — Preview
 
 - Add a uv/pip choice for new ComfyUI and Forge installations and Forge setup continuation; uv still provisions environments and resolves wheel versions.

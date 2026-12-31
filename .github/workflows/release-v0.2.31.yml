@@ -1,0 +1,80 @@
+name: Publish ShaDar AI Installer v0.2.31 Preview
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release-v0.2.31.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-v0.2.31
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check installer syntax
+        shell: cmd
+        run: call ShaDar_AI_Installer_v0.2.31.bat --check
+      - name: Verify BAT checksum
+        shell: pwsh
+        run: |
+          $expected = (Get-Content SHA256SUMS.txt -Raw).Trim().Split(' ')[0]
+          $actual = (Get-FileHash 'ShaDar_AI_Installer_v0.2.31.bat' -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($expected -ne $actual) { throw 'BAT checksum mismatch' }
+      - name: Verify embedded UI migration
+        shell: pwsh
+        run: |
+          @'
+          import base64, json, re, tempfile
+          from pathlib import Path
+          source = Path("ShaDar_AI_Installer_v0.2.31.bat").read_bytes()
+          payload = base64.b64decode(re.search(rb"\$source64='([A-Za-z0-9+/=]+)'", source)[1])
+          ns = {"__name__": "installer_migration"}
+          exec(compile(payload, "migration.py", "exec"), ns)
+          with tempfile.TemporaryDirectory() as d:
+              root = Path(d)
+              (root / "modules").mkdir()
+              (root / "modules" / "ui.py").write_text('s = gr.Slider(minimum=0.5, maximum=24.0, step=0.05, label="Distilled CFG Scale", elem_id="txt2img_distilled_cfg_scale")', encoding="utf-8")
+              config = root / "config.json"
+              config.write_text('{"user":42}', encoding="utf-8")
+              p = root / "ui-config.json"
+              prefix = "txt2img/Distilled CFG Scale/"
+              original = {prefix+"minimum": 1.0, prefix+"maximum": 24.0, prefix+"step": 0.5, prefix+"value": 0.69, prefix+"visible": False, "customscript/extension/txt2img/Shift/value": 7}
+              p.write_text(json.dumps(original), encoding="utf-8")
+              original_bytes = p.read_bytes()
+              assert ns["migrate"](root, False, ui_only=True) == "SHADAR_MIGRATION_PLAN"
+              assert p.read_bytes() == original_bytes
+              assert ns["migrate"](root, True, ui_only=True, ui_selection=set()) == "SHADAR_MIGRATION_SKIP"
+              assert ns["migrate"](root, True, ui_only=True, ui_selection={prefix[:-1]}) == "SHADAR_MIGRATION_OK"
+              expected = dict(original)
+              expected.update({prefix+"minimum": 0.5, prefix+"step": 0.05})
+              assert json.loads(p.read_bytes()) == expected
+              assert config.read_text(encoding="utf-8") == '{"user":42}'
+              assert ns["migrate"](root, True, ui_only=True) == "SHADAR_MIGRATION_SKIP"
+          print("UI migration smoke test: OK")
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'Embedded migration test failed' }
+      - name: Publish preview
+        shell: pwsh
+        run: |
+          $tag = 'v0.2.31'
+          gh release view $tag --json url 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host 'Release already exists; no assets or metadata overwritten.'
+            exit 0
+          }
+          gh release create $tag ShaDar_AI_Installer_v0.2.31.bat SHA256SUMS.txt --target $env:GITHUB_SHA --title 'ShaDar AI Installer v0.2.31 Preview' --notes-file RELEASE_NOTES.md --prerelease
+          if ($LASTEXITCODE -ne 0) { throw 'Release creation failed' }
+          gh release view $tag --json url,isPrerelease,assets
+          if ($LASTEXITCODE -ne 0) { throw 'Release verification failed' }

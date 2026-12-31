@@ -1,15 +1,13 @@
-# ShaDar AI Installer v0.2.27 Preview
+# ShaDar AI Installer v0.2.31 Preview
 
-- Add a uv/pip choice for new ComfyUI and Forge installations and Forge setup continuation; uv still provisions environments and resolves wheel versions.
-- Original Forge offers optional OpenAI CLIP installation before choosing the package manager. Detect an existing working CLIP, defer native setup when skipped, and retry via Continue installation. Fall back to official sources pinned to the original CLIP commit.
-- Fix pip constraint paths containing spaces, native BAT argument parsing (ignore commented examples), and PyTorch wheel selection and dependency checks.
-- Preserve PyTorch protection during routine dependency maintenance. Native launchers remain unchanged.
+- Optional Forge slider-bound migration reads static core slider declarations from the selected Forge version.
+- Preview changes and select individual sliders; preserve user values, visibility and extension entries. Skip incompatible or ambiguous declarations.
+- Bounds-only mode leaves `config.json` and presets untouched. The refresh can also be enabled during regular settings adaptation or transfer.
 
 ## Новое
 
-- Выбор UV или PIP при установке.
-- Отдельный вопрос об OpenAI CLIP для оригинального Forge; пропущенный CLIP можно доустановить через «Продолжить установку».
-- Резервные официальные источники CLIP, исправление путей с пробелами и чтения аргументов родного BAT.
-- Сохранена защита PyTorch.
+- «Актуализировать только ограничения интерфейса» в разделе миграции Forge: обновляет только существующие `minimum`, `maximum`, `step` основных ползунков.
+- Предварительный просмотр и выбор ползунков. Сохранённые значения, видимость и настройки расширений не сбрасываются. Ползунки с конфликтами пропускаются.
+- При обычной миграции обновление ограничений включается по желанию.
 
-The project owner confirmed the BAT works in their tests. This is the exact unsigned BAT approved for publication; not every installation scenario or hardware configuration has been tested.
+The project owner confirmed the tested Windows BAT works. All 13 local migration tests passed. This remains a Preview; not every Forge version or hardware configuration has been tested.
